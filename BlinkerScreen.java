@@ -52,6 +52,8 @@ public final class BlinkerScreen extends Screen {
 	private float scale = 1;
 	private float left;
 	private float top;
+	private double hoverX;
+	private double hoverY;
 	private int scroll;
 
 	public BlinkerScreen(Engine engine, Config config) {
@@ -78,14 +80,21 @@ public final class BlinkerScreen extends Screen {
 		left = (width - W * scale) / 2f;
 		top = (height - H * scale) / 2f;
 
+		hoverX = (mouseX - left) / scale;
+		hoverY = (mouseY - top) / scale;
+
 		g.pose().pushMatrix();
 		g.pose().translate(left, top);
 		g.pose().scale(scale, scale);
 
-		g.fill(0, 0, W, H, PANEL);
-		g.outline(0, 0, W, H, 0xFF2A2F3B);
-		g.text(font, "Layer Blinker", 16, 14, WHITE, false);
-		g.text(font, "Skin layer animator", 16, 26, GREY, false);
+		round(g, -1, -1, W + 2, H + 2, 0xFF2A2F3B);
+		round(g, 0, 0, W, H, PANEL);
+		// The player's own face, hat layer included.
+		Identifier skin = minecraft.player.getSkin().body().texturePath();
+		g.blit(RenderPipelines.GUI_TEXTURED, skin, 16, 11, 8, 8, 24, 24, 8, 8, 64, 64);
+		g.blit(RenderPipelines.GUI_TEXTURED, skin, 16, 11, 40, 8, 24, 24, 8, 8, 64, 64);
+		g.text(font, "Layer Blinker", 48, 14, WHITE, false);
+		g.text(font, "Skin layer animator", 48, 26, GREY, false);
 		g.text(font, "x", W - 20, 14, GREY, false);
 		hit(W - 26, 8, 18, 18, this::onClose);
 
@@ -124,6 +133,7 @@ public final class BlinkerScreen extends Screen {
 			icon(g, i, 16, y);
 			g.text(font, Engine.NAMES[i], 46, y + 8, shown ? WHITE : GREY, false);
 			toggle(g, W - 48, y + 4, shown);
+			if (hovered(16, y, W - 32, 24)) g.fill(42, y + 25, W - 16, y + 26, BLUE);
 			hit(16, y, W - 32, 24, () -> engine.setManual(minecraft, part, !shown));
 		}
 		button(g, 16, 258, 91, 24, "Show all", BLUE, () -> engine.setAll(minecraft, true));
@@ -259,15 +269,29 @@ public final class BlinkerScreen extends Screen {
 	}
 
 	private void toggle(GuiGraphicsExtractor g, int x, int y, boolean on) {
-		g.fill(x, y, x + 32, y + 16, on ? GREEN : BUTTON);
+		round(g, x, y, 32, 16, on ? GREEN : 0xFF343A48);
 		int knob = on ? x + 18 : x + 2;
-		g.fill(knob, y + 2, knob + 12, y + 14, WHITE);
+		round(g, knob, y + 2, 12, 12, WHITE);
 	}
 
 	private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, int color, Runnable action) {
-		g.fill(x, y, x + w, y + h, color);
+		round(g, x, y, w, h, color);
+		if (hovered(x, y, w, h)) round(g, x, y, w, h, 0x22FFFFFF);
 		g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, WHITE);
 		hit(x, y, w, h, action);
+	}
+
+	/** A rectangle with its corners trimmed. */
+	private static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+		g.fill(x + 2, y, x + w - 2, y + 1, color);
+		g.fill(x + 1, y + 1, x + w - 1, y + 2, color);
+		g.fill(x, y + 2, x + w, y + h - 2, color);
+		g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
+		g.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
+	}
+
+	private boolean hovered(int x, int y, int w, int h) {
+		return hoverX >= x && hoverX < x + w && hoverY >= y && hoverY < y + h;
 	}
 
 	private void hit(int x, int y, int w, int h, Runnable action) {

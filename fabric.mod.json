@@ -4,6 +4,7 @@
 	"version": "${version}",
 	"name": "Layer Blinker",
 	"description": "Toggle, blink and animate your skin layers.",
+	"icon": "assets/layerblinker/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": ["dev.layerblinker.LayerBlinkerClient"]
