@@ -1,4 +1,4 @@
-# Layer Blinker (Minecraft Java 26.3, Fabric)
+# Toolbox (Minecraft Java 26.3, Fabric)
 
 ## Build
 Upload every file to the top level of your repository. Keep `.github/workflows/build.yml`.
@@ -6,14 +6,8 @@ Open Actions, open the newest run and download `layer-blinker-jar`.
 Put the jar and Fabric API in your `mods` folder.
 
 ## Open the menu
-Press K, or use the button on the title screen, pause menu or Options.
-
-## Tabs
-- Layers: turn each layer on or off.
-- Auto: blink speed per layer. Advanced: hidden time, random range, sync, HUD and accent color.
-- Animate: presets and steps. "Edit and save patterns" opens the timeline.
-- More: timer options, HUD, coordinate format, Profiles, Chat & points.
-- Style: themes, sizes, buttons and menu effects.
+Press K, or use the Toolbox button on the title screen, pause menu or Options.
+Pick a section from the list, or "Search all settings".
 
 ## In chat
 - Ctrl+U: lock or unlock Sticky Chat
@@ -26,6 +20,11 @@ Nothing is ever sent for you.
 ## Copy coordinates
 Turn F3 on, then press Ctrl+C.
 
-## Not included
-Voice chat app audio and text-to-speech, the resource pack prompt button, settings search,
-a single combined settings screen, clickable chat coordinates and quick reconnect.
+## Voice (needs Simple Voice Chat)
+Open Voice from the list. Speech uses Windows voices.
+App audio: install a virtual cable, set the app's output to it in Windows Volume mixer,
+pick that cable in the Voice screen and turn Device audio on.
+These sounds are sent even while your mic is muted. Turning voice chat off stops them.
+
+## Limits
+There is no built-in per-app picker. Required resource packs can't be skipped.

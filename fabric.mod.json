@@ -2,12 +2,13 @@
 	"schemaVersion": 1,
 	"id": "layerblinker",
 	"version": "${version}",
-	"name": "Layer Blinker",
-	"description": "Toggle, blink and animate your skin layers.",
+	"name": "Toolbox",
+	"description": "Skin layers, chat, voice and world tools.",
 	"icon": "assets/layerblinker/icon.png",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["dev.layerblinker.LayerBlinkerClient"]
+		"client": ["dev.layerblinker.LayerBlinkerClient"],
+		"voicechat": ["dev.layerblinker.VoicePlugin"]
 	},
 	"depends": {
 		"fabricloader": ">=0.19.5",

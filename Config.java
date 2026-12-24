@@ -103,6 +103,18 @@ public final class Config {
 	public boolean titleButton = true;
 	public boolean pauseButton = true;
 	public int effect = 0;
+
+	// Chat, server and voice
+	public boolean clickCoords = true;
+	public boolean reconnectButton = true;
+	public boolean voiceMaster = true;
+	public boolean voicePtt = false;
+	public boolean tts = false;
+	public String ttsVoice = "";
+	public int ttsRate = 0;
+	public int ttsVolume = 100;
+	public String appDevice = "";
+	public int appVolume = 100;
 	public int hudScale = 100;
 	public int hudOpacity = 56;
 	public String hudColor = "FFFFFF";
@@ -131,7 +143,7 @@ public final class Config {
 						java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 			}
 		} catch (IOException | RuntimeException e) {
-			System.err.println("[Layer Blinker] Could not read config, using defaults: " + e);
+			System.err.println("[Toolbox] Could not read config, using defaults: " + e);
 		}
 		if (config == null) config = new Config();
 		config.repair();
@@ -143,6 +155,8 @@ public final class Config {
 		intervals = Arrays.copyOf(intervals, Engine.PARTS.length);
 		if (!resumeTimers) Arrays.fill(intervals, 0);
 		if (stickyText == null) stickyText = "";
+		if (ttsVoice == null) ttsVoice = "";
+		if (appDevice == null) appDevice = "";
 		if (hudColor == null) hudColor = "FFFFFF";
 		if (hudText == null) hudText = "{mode}  {count}";
 		if (customAccent == null) customAccent = "";
@@ -271,7 +285,7 @@ public final class Config {
 		try {
 			Files.writeString(path(), GSON.toJson(this));
 		} catch (IOException e) {
-			System.err.println("[Layer Blinker] Could not save config: " + e);
+			System.err.println("[Toolbox] Could not save config: " + e);
 		}
 	}
 }

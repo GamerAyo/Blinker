@@ -1,5 +1,5 @@
 {
-	"key.category.layerblinker.main": "Layer Blinker",
+	"key.category.layerblinker.main": "Toolbox",
 	"key.layerblinker.open": "Open menu",
 	"key.layerblinker.play": "Play / stop animation",
 	"key.layerblinker.stop": "Stop everything",
@@ -14,5 +14,8 @@
 	"key.layerblinker.copy": "Copy coordinates (with Ctrl, F3 open)",
 	"key.layerblinker.recall": "Bring back last chat text (with Ctrl)",
 	"key.layerblinker.insert": "Insert coordinates in chat (with Ctrl)",
-	"key.layerblinker.reload": "Reload resource packs"
+	"key.layerblinker.reload": "Reload resource packs",
+	"key.layerblinker.tts": "Toggle chat speech",
+	"key.layerblinker.speak": "Speak my last message",
+	"key.layerblinker.reconnect": "Reconnect to last server"
 }

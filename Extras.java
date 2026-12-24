@@ -89,6 +89,11 @@ public final class Extras {
 			String count = engine.shownCount(client) + "/" + Engine.PARTS.length;
 			line(g, client, config, config.hudText.replace("{mode}", mode).replace("{count}", count), place, rows++);
 		}
+		// Always show which extra sounds can go out.
+		if (Voice.pluginLoaded && config.voiceMaster && (config.tts || Voice.capturing())) {
+			String sources = (config.tts ? " speech" : "") + (Voice.capturing() ? " device-audio" : "");
+			line(g, client, config, "Voice:" + sources, place, rows++);
+		}
 		if (!config.stickyText.isEmpty()) {
 			line(g, client, config, "Chat locked (Ctrl+U)", place, rows);
 		}

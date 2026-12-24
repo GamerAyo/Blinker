@@ -1,0 +1,110 @@
+package dev.layerblinker;
+
+import java.util.List;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class VoiceScreen extends Screen {
+	private static final int W = 312;
+
+	private final Config config;
+	private final Screen parent;
+	private List<String> devices = List.of();
+	private int left;
+	private int top;
+
+	public VoiceScreen(Config config, Screen parent) {
+		super(Component.literal("Voice"));
+		this.config = config;
+		this.parent = parent;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.gui.setScreen(parent);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	@Override
+	protected void init() {
+		left = (width - W) / 2;
+		top = Math.max(2, (height - 226) / 2);
+		Voice.loadVoices();
+		devices = Voice.devices();
+
+		add("Send my sounds: " + onOff(config.voiceMaster), 0, 24, 154, () -> {
+			config.voiceMaster = !config.voiceMaster;
+			if (!config.voiceMaster) Voice.silence();
+		});
+		add("Only with push-to-talk: " + onOff(config.voicePtt), 158, 24, 154, () -> config.voicePtt = !config.voicePtt);
+
+		add("Speak my chat: " + onOff(config.tts), 0, 56, 154, () -> config.tts = !config.tts);
+		String voice = config.ttsVoice.isEmpty() ? "Default voice" : config.ttsVoice.replace("Microsoft ", "");
+		add(voice, 158, 56, 154, this::nextVoice);
+		add("Speed -", 0, 78, 50, () -> config.ttsRate = Math.max(-10, config.ttsRate - 1));
+		add("Speed +", 52, 78, 50, () -> config.ttsRate = Math.min(10, config.ttsRate + 1));
+		add("Volume -", 106, 78, 52, () -> config.ttsVolume = Math.max(10, config.ttsVolume - 10));
+		add("Volume +", 160, 78, 52, () -> config.ttsVolume = Math.min(200, config.ttsVolume + 10));
+		add("Test voice", 236, 78, 76, () -> Voice.speak("This is a test of text to speech.", true));
+
+		add(config.appDevice.isEmpty() ? "Pick audio device" : config.appDevice, 0, 122, W, this::nextDevice);
+		add(Voice.capturing() ? "Device audio: On" : "Device audio: Off", 0, 144, 154, () -> {
+			if (Voice.capturing()) Voice.stopCapture();
+			else Voice.startCapture(config.appDevice);
+		});
+		add("Volume -", 158, 144, 76, () -> config.appVolume = Math.max(0, config.appVolume - 10));
+		add("Volume +", 236, 144, 76, () -> config.appVolume = Math.min(200, config.appVolume + 10));
+
+		add("Refresh", 0, 204, 100, () -> { });
+		add("Done", 212, 204, 100, this::onClose);
+	}
+
+	private static String onOff(boolean on) {
+		return on ? "On" : "Off";
+	}
+
+	private void nextVoice() {
+		List<String> voices = Voice.voices;
+		int next = voices.indexOf(config.ttsVoice) + 1;
+		config.ttsVoice = next < voices.size() ? voices.get(next) : "";
+	}
+
+	private void nextDevice() {
+		Voice.stopCapture(); // switching devices always needs a fresh "On" click
+		if (devices.isEmpty()) return;
+		config.appDevice = devices.get((devices.indexOf(config.appDevice) + 1) % devices.size());
+	}
+
+	private void add(String label, int x, int y, int w, Runnable action) {
+		addRenderableWidget(Button.builder(Component.literal(label), button -> {
+			action.run();
+			config.save();
+			if (minecraft.gui.screen() == this) rebuildWidgets();
+		}).bounds(left + x, top + y, w, 18).build());
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		super.extractRenderState(g, mouseX, mouseY, delta);
+		String state = !Voice.pluginLoaded ? "Simple Voice Chat is not installed"
+				: Voice.connected ? "Voice chat connected" : "Voice chat not connected";
+		g.text(font, state, left, top, Voice.connected ? 0xFF22E288 : 0xFFFF6B6B, true);
+		g.text(font, "Turning voice chat off stops everything.", left, top + 11, 0xFF9AA1AF, true);
+		g.text(font, "Text-to-speech (speed " + config.ttsRate + ", volume " + config.ttsVolume + "%)",
+				left, top + 46, 0xFFFFFFFF, true);
+		g.text(font, "App audio through a device (volume " + config.appVolume + "%)", left, top + 100, 0xFFFFFFFF, true);
+		g.text(font, "Sends even with your mic muted.", left, top + 111, 0xFFFFD75E, true);
+		g.fill(left, top + 166, left + W, top + 172, 0xFF12151C);
+		g.fill(left, top + 166, left + W * Voice.level / 100, top + 172, 0xFF22E288);
+		g.text(font, "For one app: set its output to a virtual cable", left, top + 176, 0xFF9AA1AF, true);
+		g.text(font, "in Windows Volume mixer, then pick that cable.", left, top + 186, 0xFF9AA1AF, true);
+		g.text(font, Voice.status, left + 104, top + 209, 0xFFFF6B6B, true);
+	}
+}

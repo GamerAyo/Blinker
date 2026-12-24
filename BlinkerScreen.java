@@ -21,10 +21,10 @@ public final class BlinkerScreen extends Screen {
 	private static final int RED = 0xFFFF6B6B;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GREY = 0xFF7C8496;
-	private static final String[] TABS = {"Layers", "Auto", "Animate", "More", "Style"};
-	private static final String[] ACCENT_NAMES = {"Blue", "Purple", "Pink", "Green", "Orange", "Red"};
+	private static final String[] TABS = {"Layers", "Auto", "Animate", "More"};
+	static final String[] ACCENT_NAMES = {"Blue", "Purple", "Pink", "Green", "Orange", "Red"};
 	private static final int[] ACCENTS = {0xFF5B9BFF, 0xFF9B6BFF, 0xFFFF6BB5, 0xFF1FB574, 0xFFE8892B, 0xFFE05252};
-	private static final String[] THEME_NAMES = {"Slate", "Black", "Navy", "Plum", "Vanilla", "Minimal", "Neon", "Cyberpunk", "Glitch"};
+	static final String[] THEME_NAMES = {"Slate", "Black", "Navy", "Plum", "Vanilla", "Minimal", "Neon", "Cyberpunk", "Glitch"};
 	// Panel, inset and button colours for each theme.
 	private static final int[][] THEMES = {
 		{0xFF181C25, 0xFF12151C, 0xFF262B37},
@@ -37,13 +37,13 @@ public final class BlinkerScreen extends Screen {
 		{0xFF1D1030, 0xFF120820, 0xFF5A1E5E},
 		{0xFF111111, 0xFF050505, 0xFF23402F}
 	};
-	private static final String[] SIZE_NAMES = {"Small", "Normal", "Large"};
+	static final String[] SIZE_NAMES = {"Small", "Normal", "Large"};
 	private static final float[] SIZES = {0.8f, 1f, 1.25f};
-	private static final String[] DIM_NAMES = {"None", "Light", "Dark"};
+	static final String[] DIM_NAMES = {"None", "Light", "Dark"};
 	private static final int[] DIMS = {0x00000000, 0x50000000, 0x90000000};
-	private static final String[] CORNER_NAMES = {"Top left", "Top right", "Bottom left", "Bottom right"};
+	static final String[] CORNER_NAMES = {"Top left", "Top right", "Bottom left", "Bottom right"};
 	private static final int VISIBLE_STEPS = 4;
-	private static final String[] EFFECTS = {"No effect", "Scanlines", "VHS", "Glitch", "Tint"};
+	static final String[] EFFECTS = {"No effect", "Scanlines", "VHS", "Glitch", "Tint"};
 
 	// Front faces on the 64x64 skin: base u, v, overlay u, v, width, height.
 	private static final int[][] REGIONS = {
@@ -76,7 +76,7 @@ public final class BlinkerScreen extends Screen {
 	private int scroll;
 
 	public BlinkerScreen(Engine engine, Config config, Profiles profiles, Screen parent) {
-		super(Component.literal("Layer Blinker"));
+		super(Component.literal("Skin Layers"));
 		this.engine = engine;
 		this.config = config;
 		this.profiles = profiles;
@@ -132,11 +132,10 @@ public final class BlinkerScreen extends Screen {
 			g.blit(RenderPipelines.GUI_TEXTURED, skin, 16, 11, 40, 8, 24, 24, 8, 8, 64, 64);
 			textX = 48;
 		}
-		g.text(font, "Layer Blinker", textX, 14, WHITE, false);
-		g.text(font, "Skin layer animator", textX, 26, GREY, false);
+		g.text(font, "Skin Layers", textX, 14, WHITE, false);
+		g.text(font, "Toggle, blink, animate", textX, 26, GREY, false);
 		g.text(font, "x", W - 20, 14, GREY, false);
 		hit(W - 26, 8, 18, 18, this::onClose);
-
 		int x = 14;
 		for (int i = 0; i < TABS.length; i++) {
 			int index = i;
@@ -144,7 +143,7 @@ public final class BlinkerScreen extends Screen {
 			g.text(font, TABS[i], x, 45, tab == i ? WHITE : GREY, false);
 			if (tab == i) g.fill(x - 2, 58, x + w + 2, 60, accent());
 			hit(x - 4, 40, w + 8, 20, () -> tab = index);
-			x += w + 11;
+			x += w + 20;
 		}
 		g.fill(16, 60, W - 16, 61, theme()[2]);
 
@@ -152,8 +151,7 @@ public final class BlinkerScreen extends Screen {
 			case 0 -> layers(g);
 			case 1 -> auto(g);
 			case 2 -> animate(g);
-			case 3 -> more(g);
-			default -> style(g);
+			default -> more(g);
 		}
 
 		if (tab < 2) {
@@ -282,37 +280,12 @@ public final class BlinkerScreen extends Screen {
 		for (int i = 0; i < tempos.length; i++) tempos[i] = Engine.TEMPOS[i] + "%";
 		cycle(g, 140, 135, 64, 18, tempos, config.tempo, value -> config.tempo = value);
 
-		switchRow(g, 162, "HUD indicator", config.hud, () -> config.hud = !config.hud);
-		cycleRow(g, 184, "HUD position", Extras.HUD_PLACES, config.hudPlace, value -> config.hudPlace = value);
-		cycleRow(g, 205, "Copy coords as", Extras.FORMATS, config.copyFormat, value -> config.copyFormat = value);
-
-		button(g, 16, 228, 91, 24, "Profiles", theme()[2],
-				() -> minecraft.gui.setScreen(new ProfileScreen(profiles, config, this)));
-		button(g, 113, 228, 91, 24, "Clear steps", theme()[2], () -> {
+		button(g, 16, 228, W - 32, 24, "Clear animation steps", theme()[2], () -> {
 			engine.stopAnimation(minecraft);
 			config.steps.clear();
 			config.save();
 		});
-		button(g, 16, 258, 91, 24, "Chat & points", theme()[2],
-				() -> minecraft.gui.setScreen(new ToolsScreen(config, this)));
-		button(g, 113, 258, 91, 24, "Stop all", accent(), () -> engine.stopEverything(minecraft));
-	}
-
-	private void style(GuiGraphicsExtractor g) {
-		cycleRow(g, 66, "Accent color", ACCENT_NAMES, config.accent, value -> config.accent = value);
-		cycleRow(g, 87, "Theme", THEME_NAMES, config.theme, value -> config.theme = value);
-		cycleRow(g, 108, "Menu size", SIZE_NAMES, config.size, value -> config.size = value);
-		cycleRow(g, 129, "Background dim", DIM_NAMES, config.dim, value -> config.dim = value);
-		cycleRow(g, 150, "Menu button at", CORNER_NAMES, config.buttonCorner, value -> config.buttonCorner = value);
-		switchRow(g, 172, "Rounded corners", config.roundCorners, () -> config.roundCorners = !config.roundCorners);
-		switchRow(g, 193, "Skin previews", config.showIcons, () -> config.showIcons = !config.showIcons);
-		switchRow(g, 214, "Title screen button", config.titleButton, () -> config.titleButton = !config.titleButton);
-		switchRow(g, 235, "Pause menu button", config.pauseButton, () -> config.pauseButton = !config.pauseButton);
-		cycle(g, 16, 258, 91, 24, EFFECTS, config.effect, value -> config.effect = value);
-		button(g, 113, 258, 91, 24, "Reset style", theme()[2], () -> {
-			config.resetLooks();
-			config.save();
-		});
+		button(g, 16, 258, W - 32, 24, "Stop everything", accent(), () -> engine.stopEverything(minecraft));
 	}
 
 	private void preset(int kind) {

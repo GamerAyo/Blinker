@@ -3,9 +3,18 @@ plugins {
 }
 
 version = project.mod_version
-base.archivesName = 'layer-blinker'
+base.archivesName = 'toolbox'
+
+repositories {
+	maven {
+		name = 'Simple Voice Chat'
+		url = 'https://maven.maxhenkel.de/repository/public'
+	}
+}
 
 dependencies {
+	// Only needed to compile. Players install Simple Voice Chat themselves, if they want it.
+	compileOnly "de.maxhenkel.voicechat:voicechat-api:2.6.+"
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"

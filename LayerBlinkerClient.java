@@ -40,6 +40,11 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 
 		KeyMapping sticky = key("sticky", InputConstants.KEY_U, category);
 		KeyMapping copy = key("copy", InputConstants.KEY_C, category);
+		Voice.init(config);
+		Social.register(config);
+		KeyMapping tts = key("tts", InputConstants.UNKNOWN.getValue(), category);
+		KeyMapping speak = key("speak", InputConstants.UNKNOWN.getValue(), category);
+		KeyMapping rejoin = key("reconnect", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping reload = key("reload", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping recall = key("recall", InputConstants.KEY_R, category);
 		KeyMapping insert = key("insert", InputConstants.KEY_P, category);
@@ -47,7 +52,7 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (open.consumeClick()) {
-				if (client.player != null) client.gui.setScreen(new BlinkerScreen(engine, config, profiles, null));
+				if (client.player != null) client.gui.setScreen(new HubScreen(engine, config, profiles, null));
 			}
 			while (play.consumeClick()) {
 				if (client.player != null) engine.togglePlay(client);
@@ -73,6 +78,16 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 			while (reload.consumeClick()) {
 				client.reloadResourcePacks();
 			}
+			while (tts.consumeClick()) {
+				config.tts = !config.tts;
+				config.save();
+			}
+			while (speak.consumeClick()) {
+				Social.speakLast();
+			}
+			while (rejoin.consumeClick()) {
+				if (client.player == null) Social.reconnect(client, client.gui.screen());
+			}
 			profiles.tick(client);
 			engine.tick(client);
 		});
@@ -81,7 +96,7 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof OptionsScreen) {
 				addOptionsButton(screen, width, height,
-						button -> client.gui.setScreen(new BlinkerScreen(engine, config, profiles, screen)));
+						button -> client.gui.setScreen(new HubScreen(engine, config, profiles, screen)));
 				return;
 			}
 			boolean wanted = screen instanceof TitleScreen && config.titleButton
@@ -90,18 +105,23 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 			int corner = Math.floorMod(config.buttonCorner, 4);
 			int x = corner % 2 == 0 ? 4 : width - 94;
 			int y = corner < 2 ? 4 : height - 34;
-			Screens.getWidgets(screen).add(Button.builder(Component.literal("Layer Blinker"),
-					button -> client.gui.setScreen(new BlinkerScreen(engine, config, profiles, screen)))
+			Screens.getWidgets(screen).add(Button.builder(Component.literal("Toolbox"),
+					button -> client.gui.setScreen(new HubScreen(engine, config, profiles, screen)))
 					.bounds(x, y, 90, 20).build());
 		});
 
 		ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> profiles.joined());
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> {
+			Voice.stopCapture();
+			Voice.silence();
 			engine.halt(client);
 			profiles.left(client);
 			if (!config.resumeTimers) Arrays.fill(config.intervals, 0);
 		}));
-		ClientLifecycleEvents.CLIENT_STOPPING.register(engine::halt);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+			Voice.stopCapture();
+			engine.halt(client);
+		});
 	}
 
 	/** Goes under "Telemetry Data" if that spot is free, so it never covers another button. */
@@ -129,7 +149,7 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 				w = anchor.getWidth();
 			}
 		}
-		Screens.getWidgets(screen).add(Button.builder(Component.literal("Layer Blinker"), open).bounds(x, y, w, 20).build());
+		Screens.getWidgets(screen).add(Button.builder(Component.literal("Toolbox"), open).bounds(x, y, w, 20).build());
 	}
 
 	private static KeyMapping key(String name, int code, KeyMapping.Category category) {
