@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 rm -rf src
 mkdir -p src/main/java/dev/layerblinker src/main/resources/assets/layerblinker/lang
-cp BlinkerScreen.java Config.java Engine.java LayerBlinkerClient.java src/main/java/dev/layerblinker/
+cp *.java src/main/java/dev/layerblinker/
 cp fabric.mod.json src/main/resources/
 cp en_us.json src/main/resources/assets/layerblinker/lang/
 cp icon.png src/main/resources/assets/layerblinker/

@@ -25,10 +25,95 @@ public final class Config {
 		}
 	}
 
+	public static final class Pattern {
+		public String name;
+		public List<Step> steps;
+
+		public Pattern(String name, List<Step> steps) {
+			this.name = name;
+			this.steps = steps;
+		}
+	}
+
+	public static final class Profile {
+		public String name;
+		public Config settings;
+		public boolean[] layers;
+
+		public Profile(String name, Config settings, boolean[] layers) {
+			this.name = name;
+			this.settings = settings;
+			this.layers = layers;
+		}
+	}
+
+	public static final class Waypoint {
+		public String name;
+		public int x;
+		public int y;
+		public int z;
+		public String dimension;
+
+		public Waypoint(String name, int x, int y, int z, String dimension) {
+			this.name = name;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.dimension = dimension;
+		}
+	}
+
+	public List<String> snippets;
+	/** Server address to waypoints. */
+	public java.util.Map<String, List<Waypoint>> waypoints;
+	public List<Profile> profiles;
+	/** Server address to profile name. */
+	public java.util.Map<String, String> servers;
+	/** Settings from before the last profile switch. */
+	public Profile previous;
+
+	// Blinking
 	public int[] intervals = new int[Engine.PARTS.length];
 	public List<Step> steps = new ArrayList<>();
-	public boolean loop = true;
+	/** Old save slots, moved into patterns the first time this version runs. */
+	public List<List<Step>> slots;
+	public List<Pattern> patterns;
+	public String defaultPattern = "";
+	public int mode = 0;
+	public int tempo = 2;
 	public boolean resumeTimers = false;
+	public boolean randomTiming = false;
+	public boolean pauseSneaking = false;
+
+	// Extras
+	public String stickyText = "";
+	public boolean hud = true;
+	public int hudPlace = 0;
+	public int copyFormat = 0;
+	public String customFormat = "X={x} Y={y} Z={z}";
+
+	// Looks
+	public int accent = 0;
+	public int theme = 0;
+	public int size = 1;
+	public int dim = 2;
+	public int buttonCorner = 0;
+	public boolean roundCorners = true;
+	public boolean showIcons = true;
+	public boolean titleButton = true;
+	public boolean pauseButton = true;
+	public int effect = 0;
+	public int hudScale = 100;
+	public int hudOpacity = 56;
+	public String hudColor = "FFFFFF";
+	public String hudText = "{mode}  {count}";
+	public String customAccent = "";
+
+	// Advanced timing
+	public int blinkMs = 0;
+	public int randomMin = 50;
+	public int randomMax = 150;
+	public boolean syncParts = false;
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -41,16 +126,145 @@ public final class Config {
 		try {
 			if (Files.exists(path())) {
 				config = GSON.fromJson(Files.readString(path()), Config.class);
+				// Keep a copy of the last settings file that loaded correctly.
+				Files.copy(path(), path().resolveSibling("layerblinker.backup.json"),
+						java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 			}
 		} catch (IOException | RuntimeException e) {
 			System.err.println("[Layer Blinker] Could not read config, using defaults: " + e);
 		}
 		if (config == null) config = new Config();
-		if (config.intervals == null) config.intervals = new int[Engine.PARTS.length];
-		config.intervals = Arrays.copyOf(config.intervals, Engine.PARTS.length);
-		if (config.steps == null) config.steps = new ArrayList<>();
-		config.steps.removeIf(s -> s == null || s.part < 0 || s.part > Engine.ALL);
+		config.repair();
 		return config;
+	}
+
+	private void repair() {
+		if (intervals == null) intervals = new int[Engine.PARTS.length];
+		intervals = Arrays.copyOf(intervals, Engine.PARTS.length);
+		if (!resumeTimers) Arrays.fill(intervals, 0);
+		if (stickyText == null) stickyText = "";
+		if (hudColor == null) hudColor = "FFFFFF";
+		if (hudText == null) hudText = "{mode}  {count}";
+		if (customAccent == null) customAccent = "";
+		if (customFormat == null) customFormat = "{x} {y} {z}";
+		if (snippets == null) snippets = new ArrayList<>();
+		snippets.removeIf(s -> s == null);
+		if (waypoints == null) waypoints = new java.util.HashMap<>();
+		if (profiles == null) profiles = new ArrayList<>();
+		profiles.removeIf(p -> p == null || p.name == null || p.settings == null || p.layers == null);
+		if (servers == null) servers = new java.util.HashMap<>();
+		steps = clean(steps);
+		if (patterns == null) {
+			patterns = examples();
+			if (slots != null) {
+				for (int i = 0; i < slots.size(); i++) {
+					List<Step> old = clean(slots.get(i));
+					if (!old.isEmpty()) patterns.add(new Pattern("Slot " + (i + 1), old));
+				}
+			}
+		}
+		slots = null;
+		patterns.removeIf(p -> p == null || p.name == null);
+		for (Pattern p : patterns) p.steps = clean(p.steps);
+		if (defaultPattern == null) defaultPattern = "";
+		for (Pattern p : patterns) {
+			if (p.name.equals(defaultPattern)) steps = copy(p.steps);
+		}
+	}
+
+	private static List<Pattern> examples() {
+		List<Step> blink = new ArrayList<>();
+		blink.add(new Step(false, Engine.ALL, 150));
+		blink.add(new Step(true, Engine.ALL, 1500));
+		List<Step> wave = new ArrayList<>();
+		for (int i = 0; i < Engine.PARTS.length; i++) wave.add(new Step(false, i, 150));
+		for (int i = 0; i < Engine.PARTS.length; i++) wave.add(new Step(true, i, 150));
+		List<Step> heart = new ArrayList<>();
+		heart.add(new Step(false, Engine.ALL, 120));
+		heart.add(new Step(true, Engine.ALL, 150));
+		heart.add(new Step(false, Engine.ALL, 120));
+		heart.add(new Step(true, Engine.ALL, 900));
+		List<Pattern> list = new ArrayList<>();
+		list.add(new Pattern("Blink", blink));
+		list.add(new Pattern("Wave", wave));
+		list.add(new Pattern("Heartbeat", heart));
+		return list;
+	}
+
+	static List<Step> clean(List<Step> list) {
+		if (list == null) return new ArrayList<>();
+		list.removeIf(s -> s == null || s.part < 0 || s.part > Engine.ALL);
+		for (Step s : list) s.ms = Math.max(100, Math.min(5000, s.ms));
+		return list;
+	}
+
+	/** A separate copy, so editing the current steps never changes a saved slot. */
+	public static List<Step> copy(List<Step> list) {
+		List<Step> out = new ArrayList<>();
+		for (Step s : list) out.add(new Step(s.show, s.part, s.ms));
+		return out;
+	}
+
+	/** Copies what a profile holds. Values are checked, as profiles can be imported. */
+	public void copySettings(Config from) {
+		intervals = Arrays.copyOf(from.intervals == null ? new int[0] : from.intervals, Engine.PARTS.length);
+		for (int i = 0; i < intervals.length; i++) {
+			if (intervals[i] != 0) intervals[i] = Math.max(100, Math.min(5000, intervals[i]));
+		}
+		steps = clean(from.steps == null ? null : copy(from.steps));
+		mode = from.mode;
+		tempo = from.tempo;
+		resumeTimers = from.resumeTimers;
+		randomTiming = from.randomTiming;
+		pauseSneaking = from.pauseSneaking;
+		hud = from.hud;
+		hudPlace = from.hudPlace;
+		copyFormat = from.copyFormat;
+		effect = from.effect;
+		hudScale = from.hudScale;
+		hudOpacity = from.hudOpacity;
+		hudColor = from.hudColor == null ? "FFFFFF" : from.hudColor;
+		hudText = from.hudText == null ? "{mode}  {count}" : from.hudText;
+		customAccent = from.customAccent == null ? "" : from.customAccent;
+		blinkMs = from.blinkMs;
+		randomMin = from.randomMin;
+		randomMax = from.randomMax;
+		syncParts = from.syncParts;
+		accent = from.accent;
+		theme = from.theme;
+		size = from.size;
+		dim = from.dim;
+		buttonCorner = from.buttonCorner;
+		roundCorners = from.roundCorners;
+		showIcons = from.showIcons;
+		titleButton = from.titleButton;
+		pauseButton = from.pauseButton;
+	}
+
+	/** Reads "FF8800" or "#FF8800" as a solid colour. */
+	public static int color(String hex, int fallback) {
+		String digits = hex.startsWith("#") ? hex.substring(1) : hex;
+		if (!digits.matches("[0-9a-fA-F]{6}")) return fallback;
+		return 0xFF000000 | Integer.parseInt(digits, 16);
+	}
+
+	public void resetLooks() {
+		Config fresh = new Config();
+		accent = fresh.accent;
+		theme = fresh.theme;
+		size = fresh.size;
+		dim = fresh.dim;
+		buttonCorner = fresh.buttonCorner;
+		roundCorners = fresh.roundCorners;
+		showIcons = fresh.showIcons;
+		titleButton = fresh.titleButton;
+		pauseButton = fresh.pauseButton;
+		effect = fresh.effect;
+		hudScale = fresh.hudScale;
+		hudOpacity = fresh.hudOpacity;
+		hudColor = fresh.hudColor;
+		hudText = fresh.hudText;
+		customAccent = fresh.customAccent;
 	}
 
 	public void save() {

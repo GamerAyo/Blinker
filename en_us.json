@@ -1,5 +1,18 @@
 {
 	"key.category.layerblinker.main": "Layer Blinker",
 	"key.layerblinker.open": "Open menu",
-	"key.layerblinker.play": "Play / stop animation"
+	"key.layerblinker.play": "Play / stop animation",
+	"key.layerblinker.stop": "Stop everything",
+	"key.layerblinker.layer0": "Toggle hat",
+	"key.layerblinker.layer1": "Toggle jacket",
+	"key.layerblinker.layer2": "Toggle left sleeve",
+	"key.layerblinker.layer3": "Toggle right sleeve",
+	"key.layerblinker.layer4": "Toggle left pants",
+	"key.layerblinker.layer5": "Toggle right pants",
+	"key.layerblinker.layer6": "Toggle cape",
+	"key.layerblinker.sticky": "Sticky Chat (with Ctrl, in chat)",
+	"key.layerblinker.copy": "Copy coordinates (with Ctrl, F3 open)",
+	"key.layerblinker.recall": "Bring back last chat text (with Ctrl)",
+	"key.layerblinker.insert": "Insert coordinates in chat (with Ctrl)",
+	"key.layerblinker.reload": "Reload resource packs"
 }
