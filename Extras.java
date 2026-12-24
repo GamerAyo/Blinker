@@ -1,5 +1,7 @@
 package dev.layerblinker;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -46,6 +48,10 @@ public final class Extras {
 
 			ScreenKeyboardEvents.allowKeyPress(screen).register((current, event) -> {
 				if (!client.hasControlDown()) return true;
+				if (InputConstants.getKey(event).getValue() == InputConstants.KEY_T) {
+					Social.toggleSpeechMode(config);
+					return false;
+				}
 				if (sticky.matches(event)) {
 					config.stickyText = config.stickyText.isEmpty() ? box.getValue() : "";
 					config.save();
@@ -73,7 +79,17 @@ public final class Extras {
 		});
 
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("layerblinker", "indicator"),
-				(graphics, delta) -> drawHud(graphics, engine, config));
+				(graphics, delta) -> {
+					drawHud(graphics, engine, config);
+					drawSpeechMode(graphics, config);
+				});
+	}
+
+	private static void drawSpeechMode(GuiGraphicsExtractor g, Config config) {
+		if (!Social.speechMode || !config.tts) return;
+		Minecraft client = Minecraft.getInstance();
+		g.centeredText(client.font, "TEXT-TO-SPEECH MODE - chat is spoken, not sent (Ctrl+T)",
+				client.getWindow().getGuiScaledWidth() / 2, 4, 0xFFFFD75E);
 	}
 
 	private static void drawHud(GuiGraphicsExtractor g, Engine engine, Config config) {

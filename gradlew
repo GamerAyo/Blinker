@@ -5,6 +5,9 @@ cd "$(dirname "$0")"
 rm -rf src
 mkdir -p src/main/java/dev/layerblinker src/main/resources/assets/layerblinker/lang
 cp *.java src/main/java/dev/layerblinker/
+mkdir -p src/main/java/dev/layerblinker/mixin
+mv src/main/java/dev/layerblinker/*Mixin.java src/main/java/dev/layerblinker/mixin/
+cp toolbox.mixins.json src/main/resources/
 cp fabric.mod.json src/main/resources/
 cp en_us.json src/main/resources/assets/layerblinker/lang/
 cp icon.png src/main/resources/assets/layerblinker/

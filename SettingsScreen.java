@@ -244,6 +244,9 @@ public final class SettingsScreen extends Screen {
 		toggle("Voice", "Send my sounds", c -> c.voiceMaster, (c, v) -> c.voiceMaster = v);
 		toggle("Voice", "Only with push-to-talk", c -> c.voicePtt, (c, v) -> c.voicePtt = v);
 		toggle("Voice", "Speak my chat", c -> c.tts, (c, v) -> c.tts = v);
+		choice("Voice", "Voice style", Voice.STYLES, c -> c.ttsStyle, (c, v) -> c.ttsStyle = v);
+		toggle("Voice", "Hear my own speech", c -> c.ttsHear, (c, v) -> c.ttsHear = v);
+		number("Voice", "Delay before speaking ms", 250, 0, 10000, c -> c.ttsDelay, (c, v) -> c.ttsDelay = v);
 		number("Voice", "Speech speed", 1, -10, 10, c -> c.ttsRate, (c, v) -> c.ttsRate = v);
 		number("Voice", "Speech volume %", 10, 10, 200, c -> c.ttsVolume, (c, v) -> c.ttsVolume = v);
 		number("Voice", "Device audio volume %", 10, 0, 200, c -> c.appVolume, (c, v) -> c.appVolume = v);

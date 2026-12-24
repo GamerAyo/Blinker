@@ -41,6 +41,8 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 		KeyMapping sticky = key("sticky", InputConstants.KEY_U, category);
 		KeyMapping copy = key("copy", InputConstants.KEY_C, category);
 		Voice.init(config);
+		if (config.tts) Voice.warm();
+		Maps.register();
 		Social.register(config);
 		KeyMapping tts = key("tts", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping speak = key("speak", InputConstants.UNKNOWN.getValue(), category);

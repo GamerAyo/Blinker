@@ -113,6 +113,9 @@ public final class Config {
 	public String ttsVoice = "";
 	public int ttsRate = 0;
 	public int ttsVolume = 100;
+	public int ttsDelay = 0;
+	public int ttsStyle = 0;
+	public boolean ttsHear = false;
 	public String appDevice = "";
 	public int appVolume = 100;
 	public int hudScale = 100;

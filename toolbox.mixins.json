@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "dev.layerblinker.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ItemStackMixin",
+		"PackMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

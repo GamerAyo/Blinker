@@ -35,7 +35,7 @@ public final class VoiceScreen extends Screen {
 	@Override
 	protected void init() {
 		left = (width - W) / 2;
-		top = Math.max(2, (height - 226) / 2);
+		top = Math.max(2, (height - 238) / 2);
 		Voice.loadVoices();
 		devices = Voice.devices();
 
@@ -45,25 +45,33 @@ public final class VoiceScreen extends Screen {
 		});
 		add("Only with push-to-talk: " + onOff(config.voicePtt), 158, 24, 154, () -> config.voicePtt = !config.voicePtt);
 
-		add("Speak my chat: " + onOff(config.tts), 0, 56, 154, () -> config.tts = !config.tts);
+		add("Speak my chat: " + onOff(config.tts), 0, 56, 154, () -> {
+			config.tts = !config.tts;
+			if (config.tts) Voice.warm();
+		});
 		String voice = config.ttsVoice.isEmpty() ? "Default voice" : config.ttsVoice.replace("Microsoft ", "");
 		add(voice, 158, 56, 154, this::nextVoice);
+		add("Style: " + Voice.STYLES[Math.floorMod(config.ttsStyle, Voice.STYLES.length)], 0, 100, 112,
+				() -> config.ttsStyle = Math.floorMod(config.ttsStyle + 1, Voice.STYLES.length));
+		add("Hear it: " + onOff(config.ttsHear), 116, 100, 80, () -> config.ttsHear = !config.ttsHear);
+		add("Delay: " + config.ttsDelay + " ms", 200, 100, 112,
+				() -> config.ttsDelay = config.ttsDelay >= 5000 ? 0 : config.ttsDelay + 500);
 		add("Speed -", 0, 78, 50, () -> config.ttsRate = Math.max(-10, config.ttsRate - 1));
 		add("Speed +", 52, 78, 50, () -> config.ttsRate = Math.min(10, config.ttsRate + 1));
 		add("Volume -", 106, 78, 52, () -> config.ttsVolume = Math.max(10, config.ttsVolume - 10));
 		add("Volume +", 160, 78, 52, () -> config.ttsVolume = Math.min(200, config.ttsVolume + 10));
 		add("Test voice", 236, 78, 76, () -> Voice.speak("This is a test of text to speech.", true));
 
-		add(config.appDevice.isEmpty() ? "Pick audio device" : config.appDevice, 0, 122, W, this::nextDevice);
-		add(Voice.capturing() ? "Device audio: On" : "Device audio: Off", 0, 144, 154, () -> {
+		add(config.appDevice.isEmpty() ? "Pick audio device" : config.appDevice, 0, 144, W, this::nextDevice);
+		add(Voice.capturing() ? "Device audio: On" : "Device audio: Off", 0, 166, 154, () -> {
 			if (Voice.capturing()) Voice.stopCapture();
 			else Voice.startCapture(config.appDevice);
 		});
-		add("Volume -", 158, 144, 76, () -> config.appVolume = Math.max(0, config.appVolume - 10));
-		add("Volume +", 236, 144, 76, () -> config.appVolume = Math.min(200, config.appVolume + 10));
+		add("Volume -", 158, 166, 76, () -> config.appVolume = Math.max(0, config.appVolume - 10));
+		add("Volume +", 236, 166, 76, () -> config.appVolume = Math.min(200, config.appVolume + 10));
 
-		add("Refresh", 0, 204, 100, () -> { });
-		add("Done", 212, 204, 100, this::onClose);
+		add("Refresh", 0, 220, 100, () -> { });
+		add("Done", 212, 220, 100, this::onClose);
 	}
 
 	private static String onOff(boolean on) {
@@ -99,12 +107,12 @@ public final class VoiceScreen extends Screen {
 		g.text(font, "Turning voice chat off stops everything.", left, top + 11, 0xFF9AA1AF, true);
 		g.text(font, "Text-to-speech (speed " + config.ttsRate + ", volume " + config.ttsVolume + "%)",
 				left, top + 46, 0xFFFFFFFF, true);
-		g.text(font, "App audio through a device (volume " + config.appVolume + "%)", left, top + 100, 0xFFFFFFFF, true);
-		g.text(font, "Sends even with your mic muted.", left, top + 111, 0xFFFFD75E, true);
-		g.fill(left, top + 166, left + W, top + 172, 0xFF12151C);
-		g.fill(left, top + 166, left + W * Voice.level / 100, top + 172, 0xFF22E288);
-		g.text(font, "For one app: set its output to a virtual cable", left, top + 176, 0xFF9AA1AF, true);
-		g.text(font, "in Windows Volume mixer, then pick that cable.", left, top + 186, 0xFF9AA1AF, true);
-		g.text(font, Voice.status, left + 104, top + 209, 0xFFFF6B6B, true);
+		g.text(font, "App audio through a device (volume " + config.appVolume + "%)", left, top + 122, 0xFFFFFFFF, true);
+		g.text(font, "Sends even with your mic muted.", left, top + 133, 0xFFFFD75E, true);
+		g.fill(left, top + 188, left + W, top + 194, 0xFF12151C);
+		g.fill(left, top + 188, left + W * Voice.level / 100, top + 194, 0xFF22E288);
+		g.text(font, "For one app: set its output to a virtual cable", left, top + 198, 0xFF9AA1AF, true);
+		g.text(font, "in Windows Volume mixer, then pick that cable.", left, top + 208, 0xFF9AA1AF, true);
+		g.text(font, Voice.status, left + 104, top + 225, 0xFFFF6B6B, true);
 	}
 }
