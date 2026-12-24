@@ -27,6 +27,11 @@ Open Voice from the list. Speech uses Windows voices.
 - Ctrl+T in chat: speech mode. Messages are spoken and not sent (needs "Speak my chat" on).
   Commands starting with / still work. Press Ctrl+T in chat again to leave.
 
+## Hand View
+Toolbox > Hand View: drag sliders to resize, move and turn what you hold, for each hand.
+Also hide the empty hand, or switch off the swing, swap and eating animations.
+There is an optional keybind, not set by default. Held filled maps are not changed.
+
 ## Maps
 Filled maps show their picture in the slot, and enlarged when you hover.
 

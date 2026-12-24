@@ -116,6 +116,31 @@ public final class Config {
 	public int ttsDelay = 0;
 	public int ttsStyle = 0;
 	public boolean ttsHear = false;
+
+	// Hand View: size %, x, y, z (hundredths), tilt, turn, roll (degrees)
+	public int[] mainHand = {100, 0, 0, 0, 0, 0, 0};
+	public int[] offHand = {100, 0, 0, 0, 0, 0, 0};
+	public boolean hideArm = false;
+	public boolean noSwing = false;
+	public boolean noEquip = false;
+	public boolean stillEat = false;
+
+	/** The loaded settings, for the parts that draw your hands. */
+	public static transient volatile Config current;
+
+	public static void resetHand(int[] hand) {
+		java.util.Arrays.fill(hand, 0);
+		hand[0] = 100;
+	}
+
+	private static int[] hand(int[] saved) {
+		int[] hand = {100, 0, 0, 0, 0, 0, 0};
+		for (int i = 0; saved != null && i < Math.min(saved.length, 7); i++) {
+			int limit = i == 0 ? 300 : i < 4 ? 200 : 180;
+			hand[i] = Math.max(i == 0 ? 10 : -limit, Math.min(limit, saved[i]));
+		}
+		return hand;
+	}
 	public String appDevice = "";
 	public int appVolume = 100;
 	public int hudScale = 100;
@@ -154,6 +179,8 @@ public final class Config {
 	}
 
 	private void repair() {
+		mainHand = hand(mainHand);
+		offHand = hand(offHand);
 		if (intervals == null) intervals = new int[Engine.PARTS.length];
 		intervals = Arrays.copyOf(intervals, Engine.PARTS.length);
 		if (!resumeTimers) Arrays.fill(intervals, 0);

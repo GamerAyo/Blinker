@@ -43,6 +43,7 @@ public final class HubScreen extends Screen {
 		entry("Search all settings", () -> settings(""));
 		entry("Skin Layers", () -> new BlinkerScreen(engine, config, profiles, this));
 		entry("Blink Patterns", () -> new PatternScreen(engine, config, this));
+		entry("Hand View", () -> new HandScreen(config, this));
 		entry("Voice", () -> new VoiceScreen(config, this));
 		entry("Chat & Waypoints", () -> new ToolsScreen(config, this));
 		entry("World & Server", () -> settings("World & Server"));
@@ -60,7 +61,7 @@ public final class HubScreen extends Screen {
 
 	private void entry(String label, java.util.function.Supplier<Screen> screen) {
 		addRenderableWidget(Button.builder(Component.literal(label), button -> minecraft.gui.setScreen(screen.get()))
-				.bounds(left, top + 14 + row++ * 19, W, 18).build());
+				.bounds(left, top + 14 + row++ * 18, W, 17).build());
 	}
 
 	@Override

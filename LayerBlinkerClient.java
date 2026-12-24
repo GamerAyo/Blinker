@@ -40,10 +40,12 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 
 		KeyMapping sticky = key("sticky", InputConstants.KEY_U, category);
 		KeyMapping copy = key("copy", InputConstants.KEY_C, category);
+		Config.current = config;
 		Voice.init(config);
 		if (config.tts) Voice.warm();
 		Maps.register();
 		Social.register(config);
+		KeyMapping hand = key("hand", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping tts = key("tts", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping speak = key("speak", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping rejoin = key("reconnect", InputConstants.UNKNOWN.getValue(), category);
@@ -79,6 +81,9 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 			while (insert.consumeClick()) { }
 			while (reload.consumeClick()) {
 				client.reloadResourcePacks();
+			}
+			while (hand.consumeClick()) {
+				if (client.gui.screen() == null) client.gui.setScreen(new HandScreen(config, null));
 			}
 			while (tts.consumeClick()) {
 				config.tts = !config.tts;

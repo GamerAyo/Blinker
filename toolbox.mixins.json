@@ -4,7 +4,9 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ItemStackMixin",
-		"PackMixin"
+		"PackMixin",
+		"HandRendererMixin",
+		"HandSwapMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
