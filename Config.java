@@ -116,6 +116,8 @@ public final class Config {
 	public int ttsDelay = 0;
 	public int ttsStyle = 0;
 	public boolean ttsHear = false;
+	public boolean ttsYell = false;
+	public int[] ttsStack = {}; // extra voice effects, applied in order
 
 	// Hand View: size %, x, y, z (hundredths), tilt, turn, roll (degrees)
 	public int[] mainHand = {100, 0, 0, 0, 0, 0, 0};
@@ -124,6 +126,8 @@ public final class Config {
 	public boolean noSwing = false;
 	public boolean noEquip = false;
 	public boolean stillEat = false;
+	public boolean handBobOnly = false;
+	public int handBob = 40; // % of the normal hand bob
 
 	/** The loaded settings, for the parts that draw your hands. */
 	public static transient volatile Config current;
@@ -181,6 +185,9 @@ public final class Config {
 	private void repair() {
 		mainHand = hand(mainHand);
 		offHand = hand(offHand);
+		ttsStack = ttsStack == null ? new int[0] : java.util.Arrays.stream(ttsStack)
+				.filter(e -> e > 0 && e < Voice.STYLES.length).limit(EffectsScreen.MOST).toArray();
+		handBob = Math.max(0, Math.min(200, handBob));
 		if (intervals == null) intervals = new int[Engine.PARTS.length];
 		intervals = Arrays.copyOf(intervals, Engine.PARTS.length);
 		if (!resumeTimers) Arrays.fill(intervals, 0);

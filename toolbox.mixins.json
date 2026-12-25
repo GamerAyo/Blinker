@@ -6,7 +6,8 @@
 		"ItemStackMixin",
 		"PackMixin",
 		"HandRendererMixin",
-		"HandSwapMixin"
+		"HandSwapMixin",
+		"BobMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

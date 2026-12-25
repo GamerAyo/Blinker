@@ -2,6 +2,7 @@ package dev.layerblinker;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
@@ -10,6 +11,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
+import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -17,6 +20,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
@@ -108,8 +112,16 @@ public final class Voice {
 
 	// ---- Text-to-speech (Windows' built-in voices) ----
 
-	public static final String[] STYLES = {"Normal", "Deep", "Very deep", "High", "Chipmunk", "Robot", "Radio", "Echo"};
-	private static final double[] PITCH = {1, 0.82, 0.68, 1.22, 1.55, 1, 1, 1};
+	public static final String[] STYLES = {"Normal", "Deep", "Very deep", "High", "Chipmunk", "Robot", "Radio", "Echo",
+			"Demon", "Whisper", "Alien", "Cave", "Water", "Phone", "Megaphone", "Distorted",
+			"Bass boost", "Warble", "Chorus", "Backwards", "8-bit"};
+	private static final double[] PITCH = {1, 0.82, 0.68, 1.22, 1.55, 1, 1, 1, 0.62, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+
+	/** Two or more letters, every one of them a capital. */
+	static boolean yelling(String text) {
+		long letters = text.chars().filter(Character::isLetter).count();
+		return letters >= 2 && text.chars().filter(Character::isLetter).allMatch(Character::isUpperCase);
+	}
 
 	/** One speech engine stays open, so there's no start-up wait for each message. */
 	private static final String SERVER = "$ProgressPreference = 'SilentlyContinue';"
@@ -165,17 +177,23 @@ public final class Voice {
 			return;
 		}
 		if (!test && !canSpeak()) return;
-		String line = text.length() > 256 ? text.substring(0, 256) : text;
+		String typed = text.length() > 256 ? text.substring(0, 256) : text;
+		boolean yell = c.ttsYell && yelling(typed);
+		// Windows spells some capital words out letter by letter, so say them in lower case.
+		String line = yell ? typed.toLowerCase(Locale.ROOT) + "!" : typed;
+		int[] chain = IntStream.concat(IntStream.of(Math.floorMod(c.ttsStyle, STYLES.length)),
+				Arrays.stream(c.ttsStack)).toArray();
 		long due = System.currentTimeMillis() + (test ? 0 : Math.max(0, Math.min(10_000, c.ttsDelay)));
 		int generation = cancelled;
 		SPEAKER.execute(() -> {
 			try {
-				int style = Math.floorMod(c.ttsStyle, STYLES.length);
-				double pitch = PITCH[style];
+				double pitch = yell ? 1.12 : 1;
+				for (int style : chain) pitch *= PITCH[style];
+				pitch = Math.max(0.5, Math.min(2, pitch));
 				// Speak slower or faster first, so changing the pitch afterwards keeps the normal pace.
 				int rate = (int) Math.round(c.ttsRate - 10 * Math.log(pitch) / Math.log(3));
 				byte[] data = synthesize(c.ttsVoice, Math.max(-10, Math.min(10, rate)), line);
-				short[] samples = effect(data, style, pitch, c.ttsVolume / 100f);
+				short[] samples = effect(data, chain, pitch, yell, c.ttsVolume / 100f);
 				long wait = due - System.currentTimeMillis();
 				if (wait > 0) Thread.sleep(wait);
 				// "Stop" or leaving voice chat during the delay drops the message.
@@ -219,8 +237,8 @@ public final class Voice {
 		}
 	}
 
-	/** Turns raw 16-bit sound into samples with the chosen voice style and volume. */
-	static short[] effect(byte[] data, int style, double pitch, float volume) {
+	/** Turns raw 16-bit sound into samples with the chosen pitch, effects and volume. */
+	static short[] effect(byte[] data, int[] chain, double pitch, boolean yell, float volume) {
 		int length = data.length / 2;
 		float[] in = new float[length];
 		for (int i = 0; i < length; i++) in[i] = (short) ((data[i * 2] & 0xFF) | (data[i * 2 + 1] << 8));
@@ -232,24 +250,111 @@ public final class Voice {
 			int high = Math.min(length - 1, low + 1);
 			out[i] = (float) (in[low] + (in[high] - in[low]) * (at - low));
 		}
-		if (style == 5) { // Robot
-			for (int i = 0; i < out.length; i++) out[i] *= (float) (1.4 * Math.sin(2 * Math.PI * 60 * i / 48000));
-		} else if (style == 6) { // Radio: cut lows and highs, then overdrive a little
-			float low = 0;
-			float slow = 0;
-			for (int i = 0; i < out.length; i++) {
-				low += 0.35f * (out[i] - low);
-				slow += 0.05f * (low - slow);
-				out[i] = Math.max(-9000, Math.min(9000, (low - slow) * 2.5f));
-			}
-		} else if (style == 7) { // Echo
-			int gap = 48000 / 6;
-			out = Arrays.copyOf(out, out.length + gap * 3);
-			for (int i = gap; i < out.length; i++) out[i] += out[i - gap] * 0.45f;
+		for (int style : chain) out = apply(out, style);
+		if (yell) {
+			for (int i = 0; i < out.length; i++) out[i] = (float) (30000 * Math.tanh(out[i] * 3.5 / 30000));
 		}
 		short[] samples = new short[out.length];
 		for (int i = 0; i < out.length; i++) samples[i] = clamp((int) (out[i] * volume));
 		return samples;
+	}
+
+	/** One effect. Pitch is handled once for the whole stack, so the pitch-only ones do nothing here. */
+	private static float[] apply(float[] out, int style) {
+		int n = out.length;
+		switch (style) {
+			case 5 -> { // Robot
+				for (int i = 0; i < n; i++) out[i] *= (float) (1.4 * Math.sin(2 * Math.PI * 60 * i / 48000));
+			}
+			case 6 -> band(out, 0.35f, 0.05f, 2.5f, 9000); // Radio
+			case 7 -> out = echo(out, 48000 / 6, 0.45f, 3);
+			case 8 -> { // Demon
+				for (int i = 0; i < n; i++) out[i] = (float) (22000 * Math.tanh(out[i] * 2.0 / 22000));
+				out = echo(out, 48000 / 25, 0.4f, 3);
+			}
+			case 9 -> { // Whisper: keep the shape of the words, replace the voice with breath noise
+				Random noise = new Random(7);
+				float loud = 0;
+				float low = 0;
+				for (int i = 0; i < n; i++) {
+					loud += 0.01f * (Math.abs(out[i]) - loud);
+					float hiss = noise.nextFloat() * 2 - 1;
+					low += 0.3f * (hiss - low);
+					out[i] = (hiss - low) * loud * 2.2f;
+				}
+			}
+			case 10 -> { // Alien
+				for (int i = 0; i < n; i++) {
+					out[i] *= (float) (0.4 + 1.1 * Math.sin(2 * Math.PI * 210 * i / 48000));
+				}
+			}
+			case 11 -> { // Cave
+				out = echo(out, 48000 / 14, 0.5f, 5);
+				out = echo(out, 48000 / 9, 0.35f, 3);
+			}
+			case 12 -> { // Water
+				float low = 0;
+				for (int i = 0; i < n; i++) {
+					low += 0.08f * (out[i] - low);
+					out[i] = (float) (low * 1.8 * (0.75 + 0.25 * Math.sin(2 * Math.PI * 7 * i / 48000)));
+				}
+			}
+			case 13 -> band(out, 0.3f, 0.09f, 2f, 14000); // Phone
+			case 14 -> { // Megaphone
+				band(out, 0.45f, 0.08f, 6f, 16000);
+				out = echo(out, 48000 / 20, 0.25f, 2);
+			}
+			case 15 -> {
+				for (int i = 0; i < n; i++) out[i] = Math.max(-7000, Math.min(7000, out[i] * 5)) * 2.5f;
+			}
+			case 16 -> { // Bass boost
+				float low = 0;
+				for (int i = 0; i < n; i++) {
+					low += 0.03f * (out[i] - low);
+					out[i] += low * 2.5f;
+				}
+			}
+			case 17 -> { // Warble
+				for (int i = 0; i < n; i++) out[i] *= (float) (0.65 + 0.35 * Math.sin(2 * Math.PI * 9 * i / 48000));
+			}
+			case 18 -> { // Chorus: two drifting copies
+				float[] dry = out.clone();
+				for (int i = 0; i < n; i++) {
+					int a = i - 960 - (int) (240 * Math.sin(2 * Math.PI * 1.3 * i / 48000));
+					int b = i - 1600 - (int) (320 * Math.sin(2 * Math.PI * 0.8 * i / 48000));
+					out[i] = 0.6f * dry[i] + (a >= 0 && a < n ? 0.4f * dry[a] : 0) + (b >= 0 && b < n ? 0.4f * dry[b] : 0);
+				}
+			}
+			case 19 -> {
+				for (int i = 0; i < n / 2; i++) {
+					float swap = out[i];
+					out[i] = out[n - 1 - i];
+					out[n - 1 - i] = swap;
+				}
+			}
+			case 20 -> { // 8-bit: fewer steps, lower sample rate
+				for (int i = 0; i < n; i++) out[i] = Math.round(out[i - i % 8] / 2048f) * 2048f;
+			}
+			default -> { }
+		}
+		return out;
+	}
+
+	private static void band(float[] out, float highCut, float lowCut, float gain, float limit) {
+		float low = 0;
+		float slow = 0;
+		for (int i = 0; i < out.length; i++) {
+			low += highCut * (out[i] - low);
+			slow += lowCut * (low - slow);
+			out[i] = Math.max(-limit, Math.min(limit, (low - slow) * gain));
+		}
+	}
+
+	/** Adds fading repeats. The length is capped so stacking can't grow a message forever. */
+	private static float[] echo(float[] out, int gap, float fade, int tail) {
+		float[] longer = Arrays.copyOf(out, Math.min(48000 * 40, out.length + gap * tail));
+		for (int i = gap; i < longer.length; i++) longer[i] += longer[i - gap] * fade;
+		return longer;
 	}
 
 	/** Plays on your own speakers, without holding up what goes to voice chat. */
@@ -334,7 +439,72 @@ public final class Voice {
 		thread.start();
 	}
 
+	/** The program picked in the window list; 0 means use the recording device. */
+	public static volatile long pickedPid;
+	public static volatile String pickedName = "";
+	private static volatile Process helper;
+
+	public static void pickWindow(long pid, String name) {
+		pickedPid = pid;
+		pickedName = name;
+		startWindow();
+	}
+
+	public static synchronized void startWindow() {
+		stopCapture();
+		if (!windows() || pickedPid <= 0) return;
+		long pid = pickedPid;
+		Thread thread = new Thread(() -> recordProgram(pid), "Toolbox program audio");
+		thread.setDaemon(true);
+		capture = thread;
+		status = "";
+		thread.start();
+	}
+
+	private static void recordProgram(long pid) {
+		Thread self = Thread.currentThread();
+		Process process = null;
+		try {
+			process = AppAudio.start(pid);
+			synchronized (Voice.class) {
+				if (capture != self) return;
+				helper = process;
+			}
+			DataInputStream in = new DataInputStream(process.getInputStream());
+			byte[] buffer = new byte[FRAME * 4];
+			while (capture == self) {
+				in.readFully(buffer);
+				addDeviceFrame(buffer, 2);
+			}
+		} catch (IOException e) {
+			if (capture == self) status = "Could not get that program's audio";
+		} finally {
+			if (process != null) process.destroy();
+		}
+		if (capture == self) stopCapture();
+	}
+
+	private static void addDeviceFrame(byte[] buffer, int channels) {
+		short[] frame = new short[FRAME];
+		int peak = 0;
+		float volume = config.appVolume / 100f;
+		for (int i = 0; i < FRAME; i++) {
+			int sum = 0;
+			for (int ch = 0; ch < channels; ch++) {
+				int at = (i * channels + ch) * 2;
+				sum += (short) ((buffer[at] & 0xFF) | (buffer[at + 1] << 8));
+			}
+			frame[i] = clamp((int) (sum / channels * volume));
+			peak = Math.max(peak, Math.abs(frame[i]));
+		}
+		level = Math.min(100, peak * 100 / 32767);
+		DEVICE.add(frame);
+		while (DEVICE.size() > 8) DEVICE.poll(); // keep the delay small
+	}
+
 	public static synchronized void stopCapture() {
+		if (helper != null) helper.destroy();
+		helper = null;
 		capture = null;
 		level = 0;
 		DEVICE.clear();
@@ -355,21 +525,7 @@ public final class Voice {
 					byte[] buffer = new byte[FRAME * 2 * channels];
 					while (capture == self) {
 						if (line.read(buffer, 0, buffer.length) < buffer.length) continue;
-						short[] frame = new short[FRAME];
-						int peak = 0;
-						float volume = config.appVolume / 100f;
-						for (int i = 0; i < FRAME; i++) {
-							int sum = 0;
-							for (int ch = 0; ch < channels; ch++) {
-								int at = (i * channels + ch) * 2;
-								sum += (short) ((buffer[at] & 0xFF) | (buffer[at + 1] << 8));
-							}
-							frame[i] = clamp((int) (sum / channels * volume));
-							peak = Math.max(peak, Math.abs(frame[i]));
-						}
-						level = Math.min(100, peak * 100 / 32767);
-						DEVICE.add(frame);
-						while (DEVICE.size() > 8) DEVICE.poll(); // keep the delay small
+						addDeviceFrame(buffer, channels);
 					}
 				}
 				return;

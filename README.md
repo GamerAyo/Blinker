@@ -22,7 +22,10 @@ Turn F3 on, then press Ctrl+C.
 
 ## Voice (needs Simple Voice Chat)
 Open Voice from the list. Speech uses Windows voices.
-- Voice styles: Normal, Deep, Very deep, High, Chipmunk, Robot, Radio, Echo
+- 20 voice styles and effects (Deep, Demon, Whisper, Alien, Cave, Phone, 8-bit and more)
+- Custom effects: stack up to 24 effects, applied in order
+- CAPS = yell: a message typed all in capitals is shouted
+- Pick a window: sends that program's sound (Windows 10 2004 or newer)
 - Delay before speaking (0 = instant) and "Hear my own speech"
 - Ctrl+T in chat: speech mode. Messages are spoken and not sent (needs "Speak my chat" on).
   Commands starting with / still work. Press Ctrl+T in chat again to leave.
@@ -30,6 +33,8 @@ Open Voice from the list. Speech uses Windows voices.
 ## Hand View
 Toolbox > Hand View: drag sliders to resize, move and turn what you hold, for each hand.
 Also hide the empty hand, or switch off the swing, swap and eating animations.
+"Bobbing: Hands only" keeps the camera still while your hands bob (40% to start, adjustable).
+It needs View Bobbing on in Minecraft's options.
 There is an optional keybind, not set by default. Held filled maps are not changed.
 
 ## Maps
@@ -43,4 +48,4 @@ pick that cable in the Voice screen and turn Device audio on.
 These sounds are sent even while your mic is muted. Turning voice chat off stops them.
 
 ## Limits
-There is no built-in per-app picker. Required resource packs can't be declined.
+Required resource packs can't be declined.

@@ -60,6 +60,9 @@ public final class HandScreen extends Screen {
 		button("Swap anim: " + (config.noEquip ? "Off" : "On"), 210, 116, 102, () -> config.noEquip = !config.noEquip);
 		button("Eating anim: " + (config.stillEat ? "Off" : "On"), 0, 136, 154, () -> config.stillEat = !config.stillEat);
 		button("Done", 158, 136, 154, this::onClose);
+		button("Bobbing: " + (config.handBobOnly ? "Hands only" : "Normal"), 0, 156, 154,
+				() -> config.handBobOnly = !config.handBobOnly);
+		slider(158, 156, 0, 200, config.handBob, v -> config.handBob = v, v -> "Hand bob: " + v + "%");
 	}
 
 	private void slider(int x, int y, int min, int max, int start, IntConsumer set, IntFunction<String> label) {
@@ -93,5 +96,8 @@ public final class HandScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		g.centeredText(font, minecraft.player == null ? "Join a world to see your changes" : "Hand View",
 				left + W / 2, 3, 0xFFFFFFFF);
+		if (config.handBobOnly) {
+			g.centeredText(font, "Needs View Bobbing turned on in Minecraft's options", left + W / 2, 178, 0xFFFFD75E);
+		}
 	}
 }
