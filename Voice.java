@@ -182,7 +182,7 @@ public final class Voice {
 		// Windows spells some capital words out letter by letter, so say them in lower case.
 		String line = yell ? typed.toLowerCase(Locale.ROOT) + "!" : typed;
 		int[] chain = IntStream.concat(IntStream.of(Math.floorMod(c.ttsStyle, STYLES.length)),
-				Arrays.stream(c.ttsStack)).toArray();
+				Arrays.stream(c.stackOn ? c.ttsStack : new int[0])).toArray();
 		long due = System.currentTimeMillis() + (test ? 0 : Math.max(0, Math.min(10_000, c.ttsDelay)));
 		int generation = cancelled;
 		SPEAKER.execute(() -> {

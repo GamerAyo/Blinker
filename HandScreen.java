@@ -96,6 +96,9 @@ public final class HandScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		g.centeredText(font, minecraft.player == null ? "Join a world to see your changes" : "Hand View",
 				left + W / 2, 3, 0xFFFFFFFF);
+		if (!config.handView) {
+			g.centeredText(font, "Hand View is off in Mods: sliders have no effect", left + W / 2, 190, 0xFFFF6B6B);
+		}
 		if (config.handBobOnly) {
 			g.centeredText(font, "Needs View Bobbing turned on in Minecraft's options", left + W / 2, 178, 0xFFFFD75E);
 		}

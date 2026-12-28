@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderS
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,8 +30,10 @@ public abstract class HandRendererMixin {
 	private void toolbox$move(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState renderState, float partialTicks, float xRot, InteractionHand hand, float attack, ItemStack stack, float armHeight, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		Config config = Config.current;
 		if (config == null) return;
-		int[] set = hand == InteractionHand.MAIN_HAND ? config.mainHand : config.offHand;
 		pose.pushPose();
+		if (config.lowShield && stack.is(Items.SHIELD)) pose.translate(0f, -0.8f * config.shieldLow / 100f, 0f);
+		if (!config.handView) return;
+		int[] set = hand == InteractionHand.MAIN_HAND ? config.mainHand : config.offHand;
 		pose.translate(set[1] / 100f, set[2] / 100f, set[3] / 100f);
 		pose.rotate(Axis.XP.rotationDegrees(set[4]));
 		pose.rotate(Axis.YP.rotationDegrees(set[5]));

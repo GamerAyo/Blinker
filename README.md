@@ -30,6 +30,26 @@ Open Voice from the list. Speech uses Windows voices.
 - Ctrl+T in chat: speech mode. Messages are spoken and not sent (needs "Speak my chat" on).
   Commands starting with / still work. Press Ctrl+T in chat again to leave.
 
+## Mods (on / off)
+Press Right Shift, or Toolbox > Mods. Every feature has its own switch, plus "All features off".
+
+## Zoom
+Hold Z. Scroll while zooming to change how far. Options are under Mods > Zoom.
+
+## Freelook
+Hold Left Alt to look around without turning your character.
+
+## HUD
+Mods > HUD: FPS, ping, armor status, custom crosshair and scoreboard. "Move things on screen"
+to drag them; "Customize" for looks. Low fire and low shield are under Mods > Hand.
+The custom crosshair has no attack cooldown indicator.
+
+Mods > Status: FPS, ping, coordinates, direction, clicks per second, clock, speed, memory, server.
+Customize > Crosshair / On mob: draw your own, and a different one while a mob or player is in reach.
+
+## Shulker boxes
+Hover a shulker box to see what's inside.
+
 ## Hand View
 Toolbox > Hand View: drag sliders to resize, move and turn what you hold, for each hand.
 Also hide the empty hand, or switch off the swing, swap and eating animations.

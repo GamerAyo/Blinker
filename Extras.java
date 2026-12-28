@@ -38,7 +38,7 @@ public final class Extras {
 			EditBox box = input;
 
 			// Only fills the box. Nothing is ever sent for the player.
-			if (!config.stickyText.isEmpty() && (box.getValue().isEmpty() || box.getValue().equals("/"))) {
+			if (config.chatKeys && !config.stickyText.isEmpty() && (box.getValue().isEmpty() || box.getValue().equals("/"))) {
 				box.setValue(config.stickyText);
 			}
 
@@ -52,6 +52,7 @@ public final class Extras {
 					Social.toggleSpeechMode(config);
 					return false;
 				}
+				if (!config.chatKeys) return true;
 				if (sticky.matches(event)) {
 					config.stickyText = config.stickyText.isEmpty() ? box.getValue() : "";
 					config.save();
@@ -110,7 +111,7 @@ public final class Extras {
 			String sources = (config.tts ? " speech" : "") + (Voice.capturing() ? " device-audio" : "");
 			line(g, client, config, "Voice:" + sources, place, rows++);
 		}
-		if (!config.stickyText.isEmpty()) {
+		if (config.chatKeys && !config.stickyText.isEmpty()) {
 			line(g, client, config, "Chat locked (Ctrl+U)", place, rows);
 		}
 	}

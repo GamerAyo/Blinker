@@ -129,6 +129,116 @@ public final class Config {
 	public boolean handBobOnly = false;
 	public int handBob = 40; // % of the normal hand bob
 
+	// Feature switches
+	public boolean blinking = true;
+	public boolean maps = true;
+	public boolean shulker = true;
+	public boolean optionsButton = true;
+	public boolean handView = true;
+	public boolean copyKey = true;
+	public boolean chatKeys = true;
+	public boolean movablePacks = true;
+	public boolean stackOn = true;
+	public boolean zoom = true;
+	public boolean zoomScroll = true;
+	public boolean zoomSmooth = true;
+	public boolean zoomSlow = true;
+	public boolean zoomToggle = false;
+	public int zoomLevel = 4;
+	public boolean freelook = true;
+	public boolean freelookToggle = false;
+	public boolean lowFire = false;
+	public int fireLow = 40; // % of the most it can be lowered
+	public boolean lowShield = false;
+	public int shieldLow = 40;
+
+	// Crosshair
+	public boolean crosshair = false;
+	public int chShape = 0;
+	public int chSize = 4;
+	public int chGap = 2;
+	public int chThick = 1;
+	public int chColor = 0;
+	public boolean chOutline = true;
+	public boolean chDot = false;
+	public int chPixel = 1; // size of each drawn square
+	public boolean chHit = false; // a different crosshair while a mob is in reach
+	public int chHitShape = 0;
+	public int chHitColor = 3;
+	public static final int GRID = 15;
+	public String chDraw = defaultDrawing(false);
+	public String chDrawHit = defaultDrawing(true);
+
+	// Extra status items: coordinates, direction, clicks, clock, speed, memory, server
+	public static final int EXTRAS = 7;
+	public boolean[] extraOn = new boolean[EXTRAS];
+	public int[] extraX = new int[EXTRAS];
+	public int[] extraY = defaultExtraY();
+	public boolean statColors = true;
+	public boolean statDetail = false;
+
+	/** A plus to start from, or an X for the on-mob one. */
+	private static String defaultDrawing(boolean cross) {
+		StringBuilder out = new StringBuilder();
+		for (int y = 0; y < GRID; y++) {
+			for (int x = 0; x < GRID; x++) {
+				int dx = Math.abs(x - GRID / 2);
+				int dy = Math.abs(y - GRID / 2);
+				boolean on = cross ? dx == dy && dx >= 2 && dx <= 5 : (dx == 0 || dy == 0) && dx + dy >= 2 && dx + dy <= 5;
+				out.append(on ? '1' : '0');
+			}
+		}
+		return out.toString();
+	}
+
+	private static int[] defaultExtraY() {
+		return new int[] {250, 320, 390, 460, 530, 600, 670};
+	}
+
+	// Overlays. Positions are thousandths of the free space on screen.
+	public boolean fps = false;
+	public boolean ping = false;
+	public int fpsX = 0;
+	public int fpsY = 100;
+	public int pingX = 0;
+	public int pingY = 170;
+	public int textScale = 100;
+	public int textColor = 0;
+	public boolean textBack = true;
+	public boolean scoreboard = true;
+	public int scoreX = 0; // offset from its normal place
+	public int scoreY = 0;
+	public int scoreScale = 100;
+
+	// Armor status
+	public boolean armor = false;
+	public int armorX = 1000;
+	public int armorY = 850;
+	public boolean armorVertical = true;
+	public int armorText = 0;
+	public int armorScale = 100;
+	public boolean armorBack = true;
+	public boolean armorColor = true;
+	public boolean armorHeld = true;
+	public boolean armorOffhand = false;
+	public boolean armorEmpty = false;
+	public boolean armorReverse = false;
+	public boolean armorTextLeft = false;
+
+	public void resetPlaces() {
+		Config fresh = new Config();
+		fpsX = fresh.fpsX;
+		fpsY = fresh.fpsY;
+		pingX = fresh.pingX;
+		pingY = fresh.pingY;
+		armorX = fresh.armorX;
+		armorY = fresh.armorY;
+		extraX = fresh.extraX;
+		extraY = fresh.extraY;
+		scoreX = 0;
+		scoreY = 0;
+	}
+
 	/** The loaded settings, for the parts that draw your hands. */
 	public static transient volatile Config current;
 
@@ -185,6 +295,19 @@ public final class Config {
 	private void repair() {
 		mainHand = hand(mainHand);
 		offHand = hand(offHand);
+		zoomLevel = Math.max(2, Math.min(10, zoomLevel));
+		chSize = Math.max(1, Math.min(12, chSize));
+		chPixel = Math.max(1, Math.min(3, chPixel));
+		if (chDraw == null || !chDraw.matches("[01]{225}")) chDraw = defaultDrawing(false);
+		if (chDrawHit == null || !chDrawHit.matches("[01]{225}")) chDrawHit = defaultDrawing(true);
+		extraOn = extraOn == null ? new boolean[EXTRAS] : Arrays.copyOf(extraOn, EXTRAS);
+		if (extraX == null || extraX.length != EXTRAS) extraX = new int[EXTRAS];
+		if (extraY == null || extraY.length != EXTRAS) extraY = defaultExtraY();
+		chGap = Math.max(0, Math.min(8, chGap));
+		chThick = Math.max(1, Math.min(4, chThick));
+		textScale = Math.max(50, Math.min(200, textScale));
+		armorScale = Math.max(50, Math.min(200, armorScale));
+		scoreScale = Math.max(50, Math.min(150, scoreScale));
 		ttsStack = ttsStack == null ? new int[0] : java.util.Arrays.stream(ttsStack)
 				.filter(e -> e > 0 && e < Voice.STYLES.length).limit(EffectsScreen.MOST).toArray();
 		handBob = Math.max(0, Math.min(200, handBob));

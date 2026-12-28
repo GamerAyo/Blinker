@@ -1,5 +1,7 @@
 package dev.layerblinker.mixin;
 
+import dev.layerblinker.Config;
+
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 
@@ -16,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PackMixin {
 	@Inject(method = "isFixedPosition", at = @At("RETURN"), cancellable = true, require = 0)
 	private void toolbox$movableServerPack(CallbackInfoReturnable<Boolean> callback) {
-		if (((Pack) (Object) this).getPackSource() == PackSource.SERVER) callback.setReturnValue(false);
+		if (Config.current != null && Config.current.movablePacks
+				&& ((Pack) (Object) this).getPackSource() == PackSource.SERVER) callback.setReturnValue(false);
 	}
 }

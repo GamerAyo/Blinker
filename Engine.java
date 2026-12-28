@@ -182,6 +182,11 @@ public final class Engine {
 
 	public void tick(Minecraft client) {
 		if (client.player == null) return;
+		if (!config.blinking) {
+			// Puts your layers back; saved blink speeds are kept for when it's turned on again.
+			if (active || playing) halt(client);
+			return;
+		}
 		if (!playing && !hasTimers()) return;
 		sync(client);
 		if (config.pauseSneaking && client.player.isShiftKeyDown()) {

@@ -24,7 +24,7 @@ public final class Maps {
 
 	public static void register() {
 		ExtractItemDecorationsCallback.EVENT.register((graphics, font, stack, x, y) -> {
-			if (!stack.is(Items.FILLED_MAP)) return;
+			if (!enabled() || !stack.is(Items.FILLED_MAP)) return;
 			if (draw(graphics, stack.get(DataComponents.MAP_ID), x, y, 16) && stack.getCount() > 1) {
 				String count = Integer.toString(stack.getCount());
 				graphics.text(font, count, x + 17 - font.width(count), y + 9, 0xFFFFFFFF, true);
@@ -34,9 +34,13 @@ public final class Maps {
 				data instanceof Preview preview ? new Picture(preview.id()) : null);
 	}
 
+	private static boolean enabled() {
+		return Config.current != null && Config.current.maps;
+	}
+
 	/** Null when this item has no map to show. */
 	public static Preview preview(ItemStack stack) {
-		if (!stack.is(Items.FILLED_MAP)) return null;
+		if (!enabled() || !stack.is(Items.FILLED_MAP)) return null;
 		MapId id = stack.get(DataComponents.MAP_ID);
 		return id == null || data(id) == null ? null : new Preview(id);
 	}

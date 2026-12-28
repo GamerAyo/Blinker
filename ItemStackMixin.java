@@ -3,6 +3,7 @@ package dev.layerblinker.mixin;
 import java.util.Optional;
 
 import dev.layerblinker.Maps;
+import dev.layerblinker.Shulker;
 
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +18,9 @@ public abstract class ItemStackMixin {
 	@Inject(method = "getTooltipImage", at = @At("RETURN"), cancellable = true, require = 0)
 	private void toolbox$mapPreview(CallbackInfoReturnable<Optional<TooltipComponent>> callback) {
 		if (callback.getReturnValue().isPresent()) return;
-		Maps.Preview preview = Maps.preview((ItemStack) (Object) this);
+		ItemStack stack = (ItemStack) (Object) this;
+		TooltipComponent preview = Maps.preview(stack);
+		if (preview == null) preview = Shulker.preview(stack);
 		if (preview != null) callback.setReturnValue(Optional.of(preview));
 	}
 }

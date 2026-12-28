@@ -44,6 +44,11 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 		Voice.init(config);
 		if (config.tts) Voice.warm();
 		Maps.register();
+		Shulker.register();
+		Overlays.register(config);
+		Freelook.register(config, key("freelook", InputConstants.KEY_LALT, category));
+		Zoom.register(config, key("zoom", InputConstants.KEY_Z, category));
+		KeyMapping mods = key("mods", InputConstants.KEY_RSHIFT, category);
 		Social.register(config);
 		KeyMapping hand = key("hand", InputConstants.UNKNOWN.getValue(), category);
 		KeyMapping tts = key("tts", InputConstants.UNKNOWN.getValue(), category);
@@ -58,6 +63,9 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 			while (open.consumeClick()) {
 				if (client.player != null) client.gui.setScreen(new HubScreen(engine, config, profiles, null));
 			}
+			while (mods.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) client.gui.setScreen(new ModsScreen(config, null));
+			}
 			while (play.consumeClick()) {
 				if (client.player != null) engine.togglePlay(client);
 			}
@@ -71,7 +79,7 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 			}
 			while (copy.consumeClick()) {
 				// Only with the F3 screen open and Ctrl held.
-				if (client.player != null && client.hasControlDown() && client.debugEntries.isOverlayVisible()) {
+				if (config.copyKey && client.player != null && client.hasControlDown() && client.debugEntries.isOverlayVisible()) {
 					Extras.copyCoordinates(client, config);
 				}
 			}
@@ -102,6 +110,7 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 		// Menu button on the title screen and the pause menu.
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof OptionsScreen) {
+				if (!config.optionsButton) return;
 				addOptionsButton(screen, width, height,
 						button -> client.gui.setScreen(new HubScreen(engine, config, profiles, screen)));
 				return;

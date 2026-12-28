@@ -38,8 +38,9 @@ public final class HubScreen extends Screen {
 	@Override
 	protected void init() {
 		left = (width - W) / 2;
-		top = Math.max(2, (height - 232) / 2);
+		top = Math.max(2, (height - 236) / 2);
 		row = 0;
+		entry("Mods: on / off", () -> new ModsScreen(config, this));
 		entry("Search all settings", () -> settings(""));
 		entry("Skin Layers", () -> new BlinkerScreen(engine, config, profiles, this));
 		entry("Blink Patterns", () -> new PatternScreen(engine, config, this));
@@ -52,7 +53,7 @@ public final class HubScreen extends Screen {
 		entry("Profiles", () -> new ProfileScreen(profiles, config, this));
 		entry("General", () -> settings("General"));
 		addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
-				.bounds(left + 50, top + 212, 100, 18).build());
+				.bounds(left + 50, top + 218, 100, 18).build());
 	}
 
 	private Screen settings(String category) {
@@ -61,7 +62,7 @@ public final class HubScreen extends Screen {
 
 	private void entry(String label, java.util.function.Supplier<Screen> screen) {
 		addRenderableWidget(Button.builder(Component.literal(label), button -> minecraft.gui.setScreen(screen.get()))
-				.bounds(left, top + 14 + row++ * 18, W, 17).build());
+				.bounds(left, top + 14 + row++ * 17, W, 16).build());
 	}
 
 	@Override
