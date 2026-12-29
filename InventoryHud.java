@@ -45,14 +45,15 @@ final class InventoryHud {
 		int[] size = size(config);
 		int alpha = config.invAlpha * 255 / 100;
 		int cell = cell(config);
-		g.fill(0, 0, size[0], size[1], (alpha * 9 / 16) << 24);
+		boolean back = config.invBack && config.backgrounds;
+		if (back) g.fill(0, 0, size[0], size[1], (alpha * 9 / 16) << 24);
 		for (int i = 0; i < 27; i++) {
 			// Upright, each row of the inventory becomes a column.
 			int column = config.invVertical ? i / 9 : i % 9;
 			int row = config.invVertical ? i % 9 : i / 9;
 			int x = 2 + column * cell;
 			int y = 2 + row * cell;
-			if (!config.invMini && alpha > 8) {
+			if (back && !config.invMini && alpha > 8) {
 				g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, x, y, 18, 18, alpha << 24 | 0xFFFFFF);
 			}
 			ItemStack stack = client.player.getInventory().getItem(9 + i);

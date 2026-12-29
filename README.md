@@ -61,9 +61,17 @@ Mods > HUD turns them on; settings are under "Move things on screen" > Armor / P
 - Inventory: your 27 slots on screen, mini and vertical modes.
 Inspired by Inventory HUD+; written from scratch.
 
+## Settings per server
+At the bottom of the Mods menu, "This server" gives the server you're on its own copy of the settings.
+Changes there stay on that server. Click it twice to remove the copy and go back to shared ones.
+Saved snippets, waypoints, profiles and patterns are shared everywhere.
+
+Turn off "HUD backgrounds" (Mods > Visual) to leave only icons and text on screen. Armor, potion,
+inventory, text and scoreboard backgrounds also have their own switches.
+
 ## Resizing
-Right Shift > Move things on screen: drag to move; drag the white corner to stretch
-width and height separately, or scroll to resize evenly (10% to 1000%). Scroll over the crosshair to size it.
+Right Shift > Move things on screen: drag the middle to move. Drag a corner or
+scroll to resize evenly; drag a side to stretch just that direction (10% to 1000%). Scroll over the crosshair to size it.
 The scoreboard is scaled to fit the box you set, whatever size the server's is. Preview and hover
 map sizes are under Customize > Text/Score.
 

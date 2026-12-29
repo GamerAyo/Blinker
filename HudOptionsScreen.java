@@ -90,6 +90,7 @@ public final class HudOptionsScreen extends Screen {
 				config.scoreScale = next(config.scoreScale, 50, 150, 10);
 				config.scoreFit = false; // back to the game's own place at this size
 			});
+			option("Scoreboard back: " + onOff(config.scoreBack), () -> config.scoreBack = !config.scoreBack);
 			option("Scoreboard stretch: " + onOff(config.scoreStretch), () -> config.scoreStretch = !config.scoreStretch);
 			option("Chest previews: " + config.previewScale + "%", () -> config.previewScale = next(config.previewScale, 50, 200, 25));
 			option("Hover map size: " + config.mapSize, () -> config.mapSize = next(config.mapSize, 64, 256, 32));

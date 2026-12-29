@@ -82,16 +82,23 @@ public final class Shulker {
 
 	/** An inventory-style panel with real slot textures. Takes up 9*18+8 by rows*18+8. */
 	static void panel(GuiGraphicsExtractor g, Font font, List<ItemStack> items, int x, int y) {
+		panel(g, font, items, x, y, true);
+	}
+
+	/** Without the background only the items are drawn. */
+	static void panel(GuiGraphicsExtractor g, Font font, List<ItemStack> items, int x, int y, boolean back) {
 		int w = 9 * 18 + 8;
 		int h = rows(items) * 18 + 8;
-		g.fill(x, y, x + w, y + h, 0xFF000000);
-		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFFFFFFF);
-		g.fill(x + 3, y + 3, x + w - 1, y + h - 1, 0xFF555555);
-		g.fill(x + 3, y + 3, x + w - 3, y + h - 3, 0xFFC6C6C6);
+		if (back) {
+			g.fill(x, y, x + w, y + h, 0xFF000000);
+			g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFFFFFFF);
+			g.fill(x + 3, y + 3, x + w - 1, y + h - 1, 0xFF555555);
+			g.fill(x + 3, y + 3, x + w - 3, y + h - 3, 0xFFC6C6C6);
+		}
 		for (int i = 0; i < rows(items) * 9; i++) {
 			int sx = x + 4 + i % 9 * 18;
 			int sy = y + 4 + i / 9 * 18;
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, sy, 18, 18);
+			if (back) g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, sy, 18, 18);
 			if (i >= items.size() || items.get(i).isEmpty()) continue;
 			g.item(items.get(i), sx + 1, sy + 1);
 			g.itemDecorations(font, items.get(i), sx + 1, sy + 1);

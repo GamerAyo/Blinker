@@ -136,7 +136,7 @@ public final class Utility {
 		g.pose().translate(box[0], box[1]);
 		g.pose().scale(Layout.scaleX(config, Layout.PEEK) / 100f, Layout.scaleY(config, Layout.PEEK) / 100f);
 		g.text(client.font, title, 0, 0, 0xFFFFFFFF, true);
-		Shulker.panel(g, client.font, items, 0, 10);
+		Shulker.panel(g, client.font, items, 0, 10, config.backgrounds);
 		g.pose().popMatrix();
 	}
 }

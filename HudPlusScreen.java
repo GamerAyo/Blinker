@@ -63,12 +63,22 @@ public final class HudPlusScreen extends Screen {
 			flag("Background", config.armorBack, () -> config.armorBack = !config.armorBack);
 			flag("Empty slots", config.armorEmpty, () -> config.armorEmpty = !config.armorEmpty);
 			flag("Item count", config.armorCount, () -> config.armorCount = !config.armorCount);
-			option("Layout: " + (config.armorVertical ? "Vertical" : "Horizontal"), () -> config.armorVertical = !config.armorVertical);
+			option("Layout: " + (config.armorColumns ? "Two columns" : config.armorVertical ? "Vertical" : "Horizontal"), () -> {
+				if (config.armorColumns) {
+					config.armorColumns = false;
+					config.armorVertical = true;
+				} else if (config.armorVertical) {
+					config.armorVertical = false;
+				} else {
+					config.armorColumns = true;
+				}
+			});
 			flag("Reverse order", config.armorReverse, () -> config.armorReverse = !config.armorReverse);
 			stepper("Gap: " + config.armorGap, () -> config.armorGap = Math.max(0, config.armorGap - 1),
 					() -> config.armorGap = Math.min(20, config.armorGap + 1));
 		} else if (page == 2) {
 			flag("Potion HUD", config.potions, () -> config.potions = !config.potions);
+			flag("Background", config.potionBack, () -> config.potionBack = !config.potionBack);
 			flag("Mini mode", config.potionMini, () -> config.potionMini = !config.potionMini);
 			flag("Horizontal", config.potionHorizontal, () -> config.potionHorizontal = !config.potionHorizontal);
 			flag("Effect names", config.potionNames, () -> config.potionNames = !config.potionNames);
@@ -83,6 +93,7 @@ public final class HudPlusScreen extends Screen {
 			flag("With F3", config.potionDebug, () -> config.potionDebug = !config.potionDebug);
 		} else if (page == 3) {
 			flag("Inventory HUD", config.invHud, () -> config.invHud = !config.invHud);
+			flag("Background", config.invBack, () -> config.invBack = !config.invBack);
 			flag("Mini mode", config.invMini, () -> config.invMini = !config.invMini);
 			flag("Vertical", config.invVertical, () -> config.invVertical = !config.invVertical);
 			stepper("Opacity: " + config.invAlpha + "%", () -> config.invAlpha = Math.max(0, config.invAlpha - 10),

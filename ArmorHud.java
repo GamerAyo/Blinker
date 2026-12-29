@@ -21,6 +21,7 @@ final class ArmorHud {
 	static final String[] PIECES = {"Helmet", "Chestplate", "Leggings", "Boots", "Main hand", "Off hand", "Arrows", "Free slots"};
 	private static final String[] EMPTY = {"helmet", "chestplate", "leggings", "boots", "sword", "shield"};
 	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+	private static final int[] ORDER = {0, 1, 2, 3, 4, 5, 7, 6};
 	private static final int ARROWS = 6;
 	private static final int FREE = 7;
 
@@ -62,7 +63,7 @@ final class ArmorHud {
 			for (int i = 0; i < 36; i++) {
 				if (player.getInventory().getItem(i).isEmpty()) free++;
 			}
-			return new Entry(piece, new ItemStack(Items.CHEST), Integer.toString(free));
+			return new Entry(piece, new ItemStack(Items.BUNDLE), Integer.toString(free));
 		}
 		ItemStack stack = piece < 4 ? player.getItemBySlot(WORN[piece])
 				: piece == 4 ? player.getMainHandItem() : player.getOffhandItem();
@@ -92,7 +93,7 @@ final class ArmorHud {
 
 	private static List<Entry> group(Config config, boolean preview) {
 		List<Entry> entries = new ArrayList<>();
-		for (int piece = 0; piece < PIECES.length; piece++) {
+		for (int piece : ORDER) {
 			Entry entry = entry(config, piece, preview);
 			if (entry != null) entries.add(entry);
 		}
@@ -100,21 +101,44 @@ final class ArmorHud {
 		return entries;
 	}
 
+	/** Armor goes in the right column, everything else in the left, top to bottom. */
+	private static boolean right(Entry entry) {
+		return entry.piece() < 4;
+	}
+
 	/** {width, height} of the whole group, before scaling. */
 	static int[] groupSize(Config config, boolean preview) {
-		int count = Math.max(1, group(config, preview).size());
+		List<Entry> entries = group(config, preview);
 		int cell = cellWidth(config);
 		int gap = config.armorGap;
+		if (config.armorColumns) {
+			int armor = (int) entries.stream().filter(ArmorHud::right).count();
+			int rows = Math.max(1, Math.max(armor, entries.size() - armor));
+			return new int[] {cell * 2 + gap, 18 * rows + gap * (rows - 1)};
+		}
+		int count = Math.max(1, entries.size());
 		return config.armorVertical ? new int[] {cell, 18 * count + gap * (count - 1)}
 				: new int[] {cell * count + gap * (count - 1), 18};
 	}
 
 	static void drawGroup(GuiGraphicsExtractor g, Config config, boolean preview) {
 		List<Entry> entries = group(config, preview);
+		int cell = cellWidth(config);
+		int gap = config.armorGap;
+		int leftRow = 0;
+		int rightRow = 0;
 		for (int i = 0; i < entries.size(); i++) {
-			cell(g, config, entries.get(i),
-					config.armorVertical ? 0 : i * (cellWidth(config) + config.armorGap),
-					config.armorVertical ? i * (18 + config.armorGap) : 0);
+			Entry entry = entries.get(i);
+			int x;
+			int y;
+			if (config.armorColumns) {
+				x = right(entry) ? cell + gap : 0;
+				y = (right(entry) ? rightRow++ : leftRow++) * (18 + gap);
+			} else {
+				x = config.armorVertical ? 0 : i * (cell + gap);
+				y = config.armorVertical ? i * (18 + gap) : 0;
+			}
+			cell(g, config, entry, x, y);
 		}
 	}
 
@@ -123,14 +147,18 @@ final class ArmorHud {
 		if (entry != null) cell(g, config, entry, 0, 0);
 	}
 
+	/** Numbers on the left sit right up against their icon. */
+	private static int beside(int x, int icon, boolean textFirst, String text) {
+		return textFirst ? icon - 3 - Minecraft.getInstance().font.width(text) : x + 20;
+	}
+
 	private static void cell(GuiGraphicsExtractor g, Config config, Entry entry, int x, int y) {
 		Minecraft client = Minecraft.getInstance();
 		int width = cellWidth(config);
 		int style = Math.floorMod(config.armorText, Overlays.ARMOR_TEXT.length);
-		if (config.armorBack) g.fill(x, y, x + width, y + 18, 0x90000000);
+		if (config.armorBack && config.backgrounds) g.fill(x, y, x + width, y + 18, 0x90000000);
 		boolean textFirst = config.armorTextLeft && width > 18;
 		int icon = textFirst ? x + width - 17 : x + 1;
-		int textX = textFirst ? x + 2 : x + 20;
 		if (entry.stack() == null) {
 			g.blitSprite(RenderPipelines.GUI_TEXTURED,
 					Identifier.withDefaultNamespace("container/slot/" + EMPTY[entry.piece()]), icon, y + 1, 16, 16);
@@ -139,7 +167,7 @@ final class ArmorHud {
 		ItemStack stack = entry.stack();
 		g.item(stack, icon, y + 1);
 		if (entry.count() != null) {
-			if (width > 18) g.text(client.font, entry.count(), textX, y + 5, 0xFFFFFFFF, true);
+			if (width > 18) g.text(client.font, entry.count(), beside(x, icon, textFirst, entry.count()), y + 5, 0xFFFFFFFF, true);
 			else g.text(client.font, entry.count(), icon + 17 - client.font.width(entry.count()), y + 9, 0xFFFFFFFF, true);
 			return;
 		}
@@ -156,6 +184,6 @@ final class ArmorHud {
 		if (style == 3) return;
 		String text = style == 0 ? Integer.toString(stack.getMaxDamage() - stack.getDamageValue())
 				: style == 1 ? percent + "%" : Integer.toString(stack.getDamageValue());
-		g.text(client.font, text, textX, y + 5, tint, true);
+		g.text(client.font, text, width > 18 ? beside(x, icon, textFirst, text) : x, y + 5, tint, true);
 	}
 }

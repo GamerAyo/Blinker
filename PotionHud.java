@@ -72,7 +72,7 @@ final class PotionHud {
 	}
 
 	private static int cellWidth(Config config) {
-		return config.potionMini ? 22 : config.potionNames ? 112 : 58;
+		return config.potionMini ? 22 : config.potionNames ? 114 : 63;
 	}
 
 	/** {width, height} before scaling. */
@@ -89,42 +89,70 @@ final class PotionHud {
 		draw(g, config, shownOrSample(config, true));
 	}
 
+	private static int fade(int color, int alpha) {
+		return alpha << 24 | (color & 0xFFFFFF);
+	}
+
+	/** A dark box with rounded corners for the icon. */
+	private static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, int alpha) {
+		g.fill(x + 1, y, x + w - 1, y + 1, fade(0x000000, alpha));
+		g.fill(x + 1, y + h - 1, x + w - 1, y + h, fade(0x000000, alpha));
+		g.fill(x, y + 1, x + 1, y + h - 1, fade(0x000000, alpha));
+		g.fill(x + w - 1, y + 1, x + w, y + h - 1, fade(0x000000, alpha));
+		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fade(0x4A4A4A, alpha));
+		g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fade(0x1C1C1C, alpha));
+	}
+
+	/** A raised grey box, like a button, for the timer. */
+	private static void plate(GuiGraphicsExtractor g, int x, int y, int w, int h, int alpha) {
+		g.fill(x + 1, y, x + w - 1, y + h, fade(0x000000, alpha));
+		g.fill(x, y + 1, x + w, y + h - 1, fade(0x000000, alpha));
+		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fade(0xBDBDBD, alpha));
+		g.fill(x + 2, y + 2, x + w - 1, y + h - 1, fade(0x555555, alpha));
+		g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fade(0x8B8B8B, alpha));
+	}
+
 	private static void draw(GuiGraphicsExtractor g, Config config, List<Effect> effects) {
 		Minecraft client = Minecraft.getInstance();
 		int alpha = config.potionAlpha * 255 / 100;
+		boolean back = config.potionBack && config.backgrounds;
 		int w = cellWidth(config);
 		for (int i = 0; i < effects.size(); i++) {
 			Effect effect = effects.get(i);
 			int x = config.potionHorizontal ? i * (w + config.potionGap) : 0;
 			int y = config.potionHorizontal ? 0 : i * (22 + config.potionGap);
-			g.fill(x, y, x + w, y + 22, (alpha * 9 / 16) << 24);
+			if (back) frame(g, x, y, 22, 22, alpha);
 			int colon = effect.id().indexOf(':');
 			Identifier sprite = Identifier.fromNamespaceAndPath(effect.id().substring(0, colon),
 					"mob_effect/" + effect.id().substring(colon + 1));
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x + 2, y + 2, 18, 18, Math.max(16, alpha) << 24 | 0xFFFFFF);
+			g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x + 2, y + 2, 18, 18, fade(0xFFFFFF, Math.max(16, alpha)));
 			if (config.potionLevels && effect.level() > 0) {
 				String level = Integer.toString(effect.level() + 1);
-				g.text(client.font, level, x + 21 - client.font.width(level), y + 1, 0xFFFFFFFF, true);
+				g.text(client.font, level, x + 22 - client.font.width(level), y, 0xFFFFFFFF, true);
 			}
 			int seconds = effect.ticks() / 20;
 			// The last ten seconds flash red.
 			boolean ending = !effect.endless() && seconds < 10 && System.currentTimeMillis() % 800 < 400;
 			int color = ending ? 0xFFFF5555 : 0xFFFFFFFF;
 			if (config.potionMini) {
-				int full = Math.max(1, config.potionBar) * 20;
-				int length = effect.endless() ? 18 : (int) Math.min(18, Math.max(1, effect.ticks() * 18L / full));
-				g.fill(x + 2, y + 20, x + 20, y + 21, 0xFF000000);
-				g.fill(x + 2, y + 20, x + 2 + length, y + 21, ending ? 0xFFFF5555 : 0xFF55FF55);
+				// A bar up the right side that drains, turning from green to red.
+				double left = effect.endless() ? 1 : Math.min(1, effect.ticks() / (Math.max(1, config.potionBar) * 20.0));
+				int length = (int) Math.max(1, Math.round(16 * left));
+				int tint = 0xFF000000 | (int) (255 * Math.min(1, 2 - 2 * left)) << 16 | (int) (255 * Math.min(1, 2 * left)) << 8;
+				g.fill(x + 19, y + 4, x + 21, y + 20, 0xFF000000);
+				g.fill(x + 19, y + 20 - length, x + 21, y + 20, tint);
 				continue;
 			}
 			String time = effect.endless() ? "\u221e"
 					: String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
 			if (config.potionNames) {
 				String level = effect.level() > 0 && effect.level() < ROMAN.length ? " " + ROMAN[effect.level()] : "";
-				g.text(client.font, name(effect.id()) + level, x + 23, y + 3, 0xFFFFFFFF, true);
-				g.text(client.font, time, x + 23, y + 13, color, true);
+				if (back) plate(g, x + 23, y, w - 23, 22, alpha);
+				g.text(client.font, name(effect.id()) + level, x + 27, y + 3, 0xFFFFFFFF, true);
+				g.text(client.font, time, x + 27, y + 12, color, true);
 			} else {
-				g.text(client.font, time, x + 25, y + 7, color, true);
+				if (back) plate(g, x + 23, y + 2, w - 23, 18, alpha);
+				g.centeredText(client.font, time, x + 23 + (w - 23) / 2, y + 7, color);
 			}
 		}
 	}

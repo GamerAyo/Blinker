@@ -20,6 +20,7 @@ public final class ModsScreen extends Screen {
 
 	static {
 		mod(0, "Skin blinking", c -> c.blinking, c -> c.blinking = !c.blinking);
+		mod(0, "HUD backgrounds", c -> c.backgrounds, c -> c.backgrounds = !c.backgrounds);
 		mod(0, "HUD indicator", c -> c.hud, c -> c.hud = !c.hud);
 		mod(0, "Title screen button", c -> c.titleButton, c -> c.titleButton = !c.titleButton);
 		mod(0, "Pause menu button", c -> c.pauseButton, c -> c.pauseButton = !c.pauseButton);
@@ -94,6 +95,7 @@ public final class ModsScreen extends Screen {
 	private final Screen parent;
 	private int left;
 	private int top;
+	private boolean confirming;
 
 	public ModsScreen(Config config, Screen parent) {
 		super(Component.literal("Mods"));
@@ -115,7 +117,7 @@ public final class ModsScreen extends Screen {
 	@Override
 	protected void init() {
 		left = (width - W) / 2;
-		top = Math.max(2, (height - 200) / 2);
+		top = Math.max(2, (height - 222) / 2);
 		int at = 0;
 		for (int i = 0; i < TABS.length; i++) {
 			int index = i;
@@ -140,12 +142,34 @@ public final class ModsScreen extends Screen {
 			for (Mod mod : MODS) {
 				// The menu buttons stay, so you can always get back here.
 				// "Scoreboard" is the game's own, so off would hide it rather than remove a feature.
-				if (!mod.name().endsWith("button") && !mod.name().equals("Scoreboard") && !mod.name().equals("Mute with voice chat") && mod.on().test(config)) mod.flip().accept(config);
+				if (!mod.name().endsWith("button") && !mod.name().equals("Scoreboard") && !mod.name().equals("Mute with voice chat") && !mod.name().equals("HUD backgrounds") && mod.on().test(config)) mod.flip().accept(config);
 			}
 			config.reconnectButton = false;
 			Voice.stopCapture();
 		});
 		add("Done", 158, 176, 154, this::onClose);
+		serverButton();
+	}
+
+	/** Gives the server you're on its own copy of the settings, or removes it again. */
+	private void serverButton() {
+		String address = LayerBlinkerClient.serverAddress(minecraft);
+		String label = address == null ? "Per-server settings: join a server first"
+				: !config.separateHere() ? "This server: shared settings (click for its own)"
+				: confirming ? "\u00a7cClick again to delete this server's settings"
+				: "This server: \u00a7aown settings\u00a7r (click to remove)";
+		Button button = addRenderableWidget(Button.builder(Component.literal(label), b -> {
+			if (!config.separateHere()) {
+				config.separate(address);
+			} else if (confirming) {
+				config.removeSeparate();
+				confirming = false;
+			} else {
+				confirming = true;
+			}
+			rebuildWidgets();
+		}).bounds(left, top + 200, W, 20).build());
+		button.active = address != null;
 	}
 
 	private void add(String label, int x, int y, int w, Runnable action) {

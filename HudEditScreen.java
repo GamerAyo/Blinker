@@ -6,14 +6,23 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Drag anything to move it. Resize with the mouse wheel, or by dragging its white corner. */
+/**
+ * Drag the middle of anything to move it. A corner or the mouse wheel resizes it evenly; a side
+ * stretches just that direction.
+ */
 public final class HudEditScreen extends Screen {
 	private static final String[] NAMES = {"Scoreboard", "", "", "", "", "", "Peek panel"};
 
 	private final Config config;
 	private final Screen parent;
 	private int dragging = -1;
-	private boolean sizing;
+	private int handleX; // -1 left side, 1 right side, 0 neither
+	private int handleY; // -1 top, 1 bottom, 0 neither
+	private int[] start;
+	private int startScaleX;
+	private int startScaleY;
+	private double pressX;
+	private double pressY;
 	private String readout = "";
 	private double grabX;
 	private double grabY;
@@ -74,24 +83,49 @@ public final class HudEditScreen extends Screen {
 		if (id < 0) return false;
 		int[] box = box(id);
 		dragging = id;
-		// The corner handle resizes; anywhere else moves.
-		sizing = event.x() >= box[0] + box[2] - 4 && event.y() >= box[1] + box[3] - 4;
-		grabX = event.x() - (sizing ? box[0] + box[2] : box[0]);
-		grabY = event.y() - (sizing ? box[1] + box[3] : box[1]);
+		handleX = side(event.x(), box[0], box[2]);
+		handleY = side(event.y(), box[1], box[3]);
+		start = box;
+		startScaleX = id == Layout.SCORE ? 100 : Layout.scaleX(config, id);
+		startScaleY = id == Layout.SCORE ? 100 : Layout.scaleY(config, id);
+		pressX = event.x();
+		pressY = event.y();
+		grabX = event.x() - box[0];
+		grabY = event.y() - box[1];
 		return true;
+	}
+
+	/** Which edge the mouse is on, along one direction. The grip is thinner on small things. */
+	private static int side(double mouse, int from, int length) {
+		double grip = Math.min(4, length / 4.0);
+		if (mouse < from + grip) return -1;
+		return mouse >= from + length - grip ? 1 : 0;
 	}
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (dragging < 0) return super.mouseDragged(event, dx, dy);
-		double x = event.x() - grabX;
-		double y = event.y() - grabY;
-		if (sizing) {
-			int[] box = box(dragging);
-			Layout.resize(config, dragging, x - box[0], y - box[1], width, height);
-		} else {
-			Layout.move(config, dragging, x, y, width, height);
+		if (handleX == 0 && handleY == 0) {
+			Layout.move(config, dragging, event.x() - grabX, event.y() - grabY, width, height);
+			return true;
 		}
+		// How far the pulled edges have gone outwards.
+		double outX = (event.x() - pressX) * handleX;
+		double outY = (event.y() - pressY) * handleY;
+		double w = Math.max(1, start[2]);
+		double h = Math.max(1, start[3]);
+		double fx = 1;
+		double fy = 1;
+		if (handleX != 0 && handleY != 0) {
+			// A corner: one factor for both, taken along the diagonal.
+			double factor = 1 + (outX * w + outY * h) / (w * w + h * h);
+			fx = fy = Layout.even(dragging, start, startScaleX, startScaleY, factor, width, height);
+		} else if (handleX != 0) {
+			fx = Math.max(0.01, (w + outX) / w);
+		} else {
+			fy = Math.max(0.01, (h + outY) / h);
+		}
+		Layout.resize(config, dragging, start, startScaleX, startScaleY, handleX, handleY, fx, fy, width, height);
 		return true;
 	}
 
@@ -136,9 +170,18 @@ public final class HudEditScreen extends Screen {
 			int[] box = box(id);
 			g.fill(box[0] - 1, box[1] - 1, box[0] + box[2] + 1, box[1] + box[3] + 1, 0x4422E288);
 			sample(g, id, box);
-			g.fill(box[0] + box[2] - 3, box[1] + box[3] - 3, box[0] + box[2] + 2, box[1] + box[3] + 2, 0xFFFFFFFF);
+			if (id != pointed) continue;
+			for (int hx = 0; hx <= 2; hx++) {
+				for (int hy = 0; hy <= 2; hy++) {
+					if (hx == 1 && hy == 1) continue;
+					int x = box[0] + box[2] * hx / 2;
+					int y = box[1] + box[3] * hy / 2;
+					// White corners resize evenly, yellow sides stretch.
+					g.fill(x - 2, y - 2, x + 2, y + 2, hx != 1 && hy != 1 ? 0xFFFFFFFF : 0xFFFFFF55);
+				}
+			}
 		}
-		g.centeredText(font, "Drag to move. Scroll or drag the white corner to resize.", width / 2, height / 2 + 34, 0xFFFFFFFF);
+		g.centeredText(font, "Middle: move. Corner or scroll: resize. Side: stretch.", width / 2, height / 2 + 34, 0xFFFFFFFF);
 	}
 
 	private void sample(GuiGraphicsExtractor g, int id, int[] box) {

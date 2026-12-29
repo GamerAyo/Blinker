@@ -2,10 +2,15 @@ package dev.layerblinker;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -190,6 +195,11 @@ public final class Config {
 
 	// Armor, potion and inventory displays
 	public boolean armorMoveAll = true;
+	public boolean armorColumns = true; // hands, slots and arrows beside the armor
+	public boolean backgrounds = true; // off leaves only icons and text everywhere
+	public boolean potionBack = true;
+	public boolean invBack = true;
+	public boolean scoreBack = true;
 	public boolean armorWorn = true;
 	public boolean armorArrows = true;
 	public boolean armorArrowsAlways = true;
@@ -392,6 +402,12 @@ public final class Config {
 			if (armorText == 2) armorText = 3;
 			version = 6;
 		}
+		if (version < 7) {
+			// The new armor look: two columns, outlines for empty slots, no boxes behind.
+			armorColumns = armorEmpty = armorTextLeft = armorHeld = armorOffhand = true;
+			armorBack = false;
+			version = 7;
+		}
 		mainHand = hand(mainHand);
 		offHand = hand(offHand);
 		zoomLevel = Math.max(2, Math.min(10, zoomLevel));
@@ -565,9 +581,121 @@ public final class Config {
 
 	public void save() {
 		try {
-			Files.writeString(path(), GSON.toJson(this));
-		} catch (IOException e) {
+			if (server == null) {
+				Files.writeString(path(), GSON.toJson(this));
+				return;
+			}
+			// On a server with its own settings: keep the shared file as it was, apart from saved data.
+			Config out = duplicate(this);
+			out.take(shared);
+			Files.writeString(path(), GSON.toJson(out));
+			Map<String, Config> all = servers();
+			all.put(server, duplicate(this));
+			writeServers(all);
+		} catch (IOException | RuntimeException e) {
 			System.err.println("[Toolbox] Could not save config: " + e);
 		}
+	}
+
+	// ---- Settings for one server only ----
+
+	/** Saved things that every server shares; everything else can differ between servers. */
+	private static final Set<String> EVERYWHERE = Set.of("snippets", "waypoints", "profiles", "servers", "previous",
+			"slots", "patterns", "defaultPattern", "stickyText", "seenEffects", "version");
+
+	private transient String server; // set while this server's own settings are in use
+	private transient Config shared; // what to go back to afterwards
+
+	public boolean separateHere() {
+		return server != null;
+	}
+
+	/** Called on joining a server; uses its own settings if it has any. */
+	public void enterServer(String address) {
+		leaveServer();
+		if (address == null) return;
+		Config own = servers().get(address);
+		if (own == null) return;
+		own.repair();
+		shared = duplicate(this);
+		take(own);
+		server = address;
+	}
+
+	public void leaveServer() {
+		if (server == null) return;
+		save();
+		take(shared);
+		server = null;
+		shared = null;
+	}
+
+	/** Starts a copy of the current settings that only this server uses. */
+	public void separate(String address) {
+		if (address == null || server != null) return;
+		shared = duplicate(this);
+		server = address;
+		save();
+	}
+
+	/** Deletes this server's own settings and goes back to the shared ones. */
+	public void removeSeparate() {
+		if (server == null) return;
+		Map<String, Config> all = servers();
+		all.remove(server);
+		writeServers(all);
+		take(shared);
+		server = null;
+		shared = null;
+		save();
+	}
+
+	private static Config duplicate(Config from) {
+		return GSON.fromJson(GSON.toJson(from), Config.class);
+	}
+
+	/** Copies every setting that can differ between servers. */
+	private void take(Config from) {
+		Config copy = duplicate(from);
+		for (Field field : Config.class.getDeclaredFields()) {
+			int kind = field.getModifiers();
+			if (Modifier.isStatic(kind) || Modifier.isTransient(kind) || EVERYWHERE.contains(field.getName())) continue;
+			try {
+				field.set(this, field.get(copy));
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+	}
+
+	private static Path serversPath() {
+		return path().resolveSibling("layerblinker-servers.json");
+	}
+
+	private static Map<String, Config> servers() {
+		Map<String, Config> all = new HashMap<>();
+		try {
+			if (Files.exists(serversPath())) {
+				ServerFile file = GSON.fromJson(Files.readString(serversPath()), ServerFile.class);
+				if (file != null && file.servers != null) all.putAll(file.servers);
+			}
+		} catch (IOException | RuntimeException e) {
+			System.err.println("[Toolbox] Could not read server settings: " + e);
+		}
+		return all;
+	}
+
+	private static void writeServers(Map<String, Config> all) {
+		ServerFile file = new ServerFile();
+		file.servers = all;
+		try {
+			Files.writeString(serversPath(), GSON.toJson(file));
+		} catch (IOException e) {
+			System.err.println("[Toolbox] Could not save server settings: " + e);
+		}
+	}
+
+	private static final class ServerFile {
+		Map<String, Config> servers;
 	}
 }

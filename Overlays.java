@@ -104,20 +104,31 @@ public final class Overlays {
 		});
 		HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, original -> (g, delta) -> {
 			if (!config.scoreboard) return;
+			if (config.scoreFit) {
+				// Measure first, far off screen, so this frame is sized for what it actually shows.
+				g.pose().pushMatrix();
+				g.pose().translate(100_000, 100_000);
+				ScoreSize.begin();
+				original.extractRenderState(g, delta);
+				ScoreSize.end();
+				g.pose().popMatrix();
+			}
 			g.pose().pushMatrix();
 			int[] at = ScoreSize.natural();
 			if (config.scoreFit && at != null) {
 				// Whatever size the server's scoreboard is, it is scaled to fit your box.
 				int[] box = Layout.box(config, Layout.SCORE, g.guiWidth(), g.guiHeight(), false);
-				float sx = box[2] / (float) at[2];
-				float sy = box[3] / (float) at[3];
+				int[] size = ScoreSize.steady();
+				float sx = box[2] / (float) size[0];
+				float sy = box[3] / (float) size[1];
 				if (!config.scoreStretch) sx = sy = Math.min(sx, sy);
 				boolean right = box[0] + box[2] / 2 > g.guiWidth() / 2;
-				float x = right ? box[0] + box[2] - at[2] * sx : box[0];
-				float y = box[1] + (box[3] - at[3] * sy) / 2;
+				// The game lines the sidebar up on its right edge and middle, so keep those still.
+				float x = right ? box[0] + box[2] : box[0] + size[0] * sx;
+				float y = box[1] + box[3] / 2f;
 				g.pose().translate(x, y);
 				g.pose().scale(sx, sy);
-				g.pose().translate(-at[0], -at[1]);
+				g.pose().translate(-(at[0] + at[2]), -(at[1] + at[3] / 2f));
 			} else {
 				float scale = config.scoreScale / 100f;
 				// The scoreboard sits at the middle of the right edge, so it is scaled around that point.
@@ -209,7 +220,7 @@ public final class Overlays {
 			ArmorHud.drawGroup(g, config, preview);
 		} else {
 			String text = text(config, id);
-			if (config.textBack) g.fill(0, 0, client.font.width(text) + 8, 12, 0x90000000);
+			if (config.textBack && config.backgrounds) g.fill(0, 0, client.font.width(text) + 8, 12, 0x90000000);
 			g.text(client.font, text, 4, 2, tint(config, id), true);
 		}
 		g.pose().popMatrix();

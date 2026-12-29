@@ -5,6 +5,7 @@ import java.util.Arrays;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -132,18 +133,28 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 					.bounds(x, y, 90, 20).build());
 		});
 
-		ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> profiles.joined());
+		ClientPlayConnectionEvents.JOIN.register((listener, sender, client) -> {
+			// Before profiles, so a profile still applies on top of this server's settings.
+			config.enterServer(serverAddress(client));
+			profiles.joined();
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> {
 			Voice.stopCapture();
 			Voice.silence();
 			engine.halt(client);
 			profiles.left(client);
 			if (!config.resumeTimers) Arrays.fill(config.intervals, 0);
+			config.leaveServer();
 		}));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			Voice.stopCapture();
 			engine.halt(client);
 		});
+	}
+
+	/** Null in singleplayer. */
+	static String serverAddress(Minecraft client) {
+		return client.getCurrentServer() == null ? null : client.getCurrentServer().ip.toLowerCase(java.util.Locale.ROOT);
 	}
 
 	/** Goes under "Telemetry Data" if that spot is free, so it never covers another button. */

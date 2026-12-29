@@ -196,7 +196,7 @@ public final class Notifier {
 			int x = right ? WIDTH - w : 0;
 			// Fades out over the last half second.
 			int alpha = (int) Math.max(16, Math.min(255, (line.until - time) / 2));
-			if (config.textBack) g.fill(x - 2, y, x + w + 2, y + ROW - 1, (alpha * 9 / 16) << 24);
+			if (config.textBack && config.backgrounds) g.fill(x - 2, y, x + w + 2, y + ROW - 1, (alpha * 9 / 16) << 24);
 			g.pose().pushMatrix();
 			g.pose().translate(x, y);
 			g.pose().scale(0.75f, 0.75f);

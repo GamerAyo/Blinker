@@ -143,20 +143,23 @@ final class Layout {
 		}
 	}
 
-	/** Stretches to this width and height while the top left corner stays where it is. */
-	static void resize(Config config, int id, double width, double height, int screenW, int screenH) {
-		if (id == SCORE) fix(config, screenW, screenH);
-		int[] box = box(config, id, screenW, screenH, true);
+	/**
+	 * Resizes from how it was when the drag began, so rounding never builds up. The sides in hx and hy
+	 * (-1 left or top, 1 right or bottom) are the ones being pulled; the opposite sides stay put.
+	 */
+	static void resize(Config config, int id, int[] start, int startX, int startY, int hx, int hy,
+			double fx, double fy, int screenW, int screenH) {
 		if (id == SCORE) {
-			config.scoreW = (int) Math.max(30, Math.min(screenW, Math.round(width)));
-			config.scoreH = (int) Math.max(20, Math.min(screenH, Math.round(height)));
+			fix(config, screenW, screenH);
+			config.scoreW = (int) Math.max(30, Math.min(screenW, Math.round(start[2] * fx)));
+			config.scoreH = (int) Math.max(20, Math.min(screenH, Math.round(start[3] * fy)));
 		} else {
-			int sx = scaleX(config, id);
-			int sy = scaleY(config, id);
-			config.sizes[id] = percent(sx * width / Math.max(1, box[2]));
-			config.sizesY[id] = percent(sy * height / Math.max(1, box[3]));
+			config.sizes[id] = percent(startX * fx);
+			config.sizesY[id] = percent(startY * fy);
 		}
-		move(config, id, box[0], box[1], screenW, screenH);
+		int[] box = box(config, id, screenW, screenH, true);
+		move(config, id, hx < 0 ? start[0] + start[2] - box[2] : start[0],
+				hy < 0 ? start[1] + start[3] - box[3] : start[1], screenW, screenH);
 	}
 
 	private static int percent(double value) {
@@ -166,16 +169,24 @@ final class Layout {
 	/** One notch of the mouse wheel: both directions together, keeping the shape. */
 	static void step(Config config, int id, int direction, int screenW, int screenH) {
 		int[] box = box(config, id, screenW, screenH, true);
-		double factor = direction > 0 ? 1.08 : 1 / 1.08;
+		int sx = id == SCORE ? 100 : scaleX(config, id);
+		int sy = id == SCORE ? 100 : scaleY(config, id);
+		double factor = even(id, box, sx, sy, direction > 0 ? 1.08 : 1 / 1.08, screenW, screenH);
+		resize(config, id, box, sx, sy, 1, 1, factor, factor, screenW, screenH);
+	}
+
+	/** Limits a both-ways resize so that hitting a limit never changes the shape. */
+	static double even(int id, int[] box, int sx, int sy, double factor, int screenW, int screenH) {
+		double low;
+		double high;
 		if (id == SCORE) {
-			resize(config, id, box[2] * factor, box[3] * factor, screenW, screenH);
-			return;
+			low = Math.max(30.0 / Math.max(1, box[2]), 20.0 / Math.max(1, box[3]));
+			high = Math.min((double) screenW / Math.max(1, box[2]), (double) screenH / Math.max(1, box[3]));
+		} else {
+			low = 10.0 / Math.min(sx, sy);
+			high = 1000.0 / Math.max(sx, sy);
 		}
-		int sx = scaleX(config, id);
-		int sy = scaleY(config, id);
-		config.sizes[id] = percent(sx * factor);
-		config.sizesY[id] = percent(sy * factor);
-		move(config, id, box[0], box[1], screenW, screenH);
+		return Math.max(low, Math.min(high, factor));
 	}
 
 	/** From the first drag or resize, the scoreboard is kept to a box of your own. */

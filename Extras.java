@@ -124,7 +124,7 @@ public final class Extras {
 		// The bottom positions sit above the chat box and hotbar.
 		int step = Math.round(14 * tall);
 		int y = place < 2 ? 4 + row * step : g.guiHeight() - 64 - row * step;
-		int alpha = Math.max(0, Math.min(100, config.hudOpacity)) * 255 / 100;
+		int alpha = config.backgrounds ? Math.max(0, Math.min(100, config.hudOpacity)) * 255 / 100 : 0;
 		// Once dragged, it stays where you put it and further lines go underneath.
 		if (config.posX[0] >= 0) {
 			int[] box = Layout.box(config, Layout.INDICATOR, g.guiWidth(), g.guiHeight(), false);
