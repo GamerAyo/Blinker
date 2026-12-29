@@ -46,13 +46,14 @@ public final class HudOptionsScreen extends Screen {
 		if (page == 0) {
 			option("Custom crosshair: " + onOff(config.crosshair), () -> config.crosshair = !config.crosshair);
 			option("Shape: " + Overlays.SHAPES[Math.floorMod(config.chShape, Overlays.SHAPES.length)], () -> config.chShape = (config.chShape + 1) % Overlays.SHAPES.length);
-			option("Size: " + config.chSize, () -> config.chSize = config.chSize % 12 + 1);
-			option("Gap: " + config.chGap, () -> config.chGap = (config.chGap + 1) % 9);
-			option("Thickness: " + config.chThick, () -> config.chThick = config.chThick % 4 + 1);
+			stepper("Size: " + config.chSize, () -> config.chSize = Math.max(1, config.chSize - 1), () -> config.chSize = Math.min(40, config.chSize + 1));
+			stepper("Gap: " + config.chGap, () -> config.chGap = Math.max(0, config.chGap - 1), () -> config.chGap = Math.min(20, config.chGap + 1));
+			stepper("Thickness: " + config.chThick, () -> config.chThick = Math.max(1, config.chThick - 1), () -> config.chThick = Math.min(8, config.chThick + 1));
+			stepper("Overall: " + config.chScale + "%", () -> config.chScale = Math.max(50, config.chScale - 25), () -> config.chScale = Math.min(400, config.chScale + 25));
 			option("Color: " + Overlays.COLORS[Math.floorMod(config.chColor, Overlays.COLORS.length)], () -> config.chColor = (config.chColor + 1) % Overlays.COLORS.length);
 			option("Outline: " + onOff(config.chOutline), () -> config.chOutline = !config.chOutline);
 			option("Center dot: " + onOff(config.chDot), () -> config.chDot = !config.chDot);
-			option("Drawing pixel size: " + config.chPixel, () -> config.chPixel = config.chPixel % 3 + 1);
+			option("Drawing pixel size: " + config.chPixel, () -> config.chPixel = config.chPixel % 6 + 1);
 			option("Draw my own...", () -> minecraft.gui.setScreen(new CrosshairDrawScreen(config, this, false)));
 		} else if (page == 1) {
 			option("Mob crosshair: " + onOff(config.chHit), () -> config.chHit = !config.chHit);
@@ -91,6 +92,16 @@ public final class HudOptionsScreen extends Screen {
 		add("Done", 158, 178, 154, this::onClose);
 	}
 
+	/** One cell with a minus and a plus button around the value. */
+	private void stepper(String label, Runnable down, Runnable up) {
+		int x = count % 2 * 158;
+		int y = 38 + count / 2 * 20;
+		add("-", x, y, 20, down);
+		add(label, x + 21, y, 112, up);
+		add("+", x + 134, y, 20, up);
+		count++;
+	}
+
 	private static int next(int value, int min, int max, int step) {
 		return value + step > max ? min : value + step;
 	}
@@ -118,8 +129,13 @@ public final class HudOptionsScreen extends Screen {
 		g.centeredText(font, "Customize", left + W / 2, top + 2, 0xFFFFFFFF);
 		if (page < 2) {
 			// Preview
-			g.fill(left + W / 2 - 24, top + 139, left + W / 2 + 24, top + 176, 0xFF303844);
-			Overlays.crosshair(g, config, left + W / 2, top + 157, page == 1);
+			int x = left + W * 3 / 4;
+			g.fill(x - 40, top + 139, x + 40, top + 175, 0xFF303844);
+			Overlays.crosshair(g, config, x, top + 157, page == 1);
+		}
+		if (page == 1 && minecraft.player != null) {
+			String reach = String.format(java.util.Locale.ROOT, "%.1f", minecraft.player.entityInteractionRange());
+			g.text(font, "Your reach: " + reach + " blocks", left + 4, top + 153, 0xFFFFFFFF, true);
 		}
 	}
 }

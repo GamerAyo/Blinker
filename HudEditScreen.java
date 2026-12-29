@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 /** Drag FPS, ping, armor status and the scoreboard to where you want them. */
 public final class HudEditScreen extends Screen {
 	private static final int SCORE = Overlays.COUNT;
+	private static final int PICK = SCORE + 1;
+	private static final int DROP = SCORE + 2;
 
 	private final Config config;
 	private final Screen parent;
@@ -49,6 +51,7 @@ public final class HudEditScreen extends Screen {
 
 	/** A stand-in box for the scoreboard, which the server only shows sometimes. */
 	private int[] box(int id) {
+		if (id == PICK || id == DROP) return Notifier.box(config, id == DROP, width, height);
 		if (id != SCORE) return Overlays.box(config, id, width, height, true);
 		int w = 80 * config.scoreScale / 100;
 		int h = 60 * config.scoreScale / 100;
@@ -56,12 +59,14 @@ public final class HudEditScreen extends Screen {
 	}
 
 	private boolean on(int id) {
+		if (id == PICK) return config.pickups;
+		if (id == DROP) return config.drops;
 		return id == SCORE ? config.scoreboard : Overlays.shown(config, id);
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		for (int id = SCORE; id >= 0; id--) {
+		for (int id = DROP; id >= 0; id--) {
 			if (!on(id)) continue;
 			int[] box = box(id);
 			if (event.x() >= box[0] && event.x() < box[0] + box[2] && event.y() >= box[1] && event.y() < box[1] + box[3]) {
@@ -83,6 +88,16 @@ public final class HudEditScreen extends Screen {
 		if (dragging == SCORE) {
 			config.scoreX = clamp((int) Math.round((x + box[2] - width) * 1000 / width), -900, 0);
 			config.scoreY = clamp((int) Math.round((y + box[3] / 2.0 - height / 2.0) * 1000 / height), -450, 450);
+		} else if (dragging == PICK || dragging == DROP) {
+			int px = clamp((int) Math.round(x * 1000 / Math.max(1, width - box[2])), 0, 1000);
+			int py = clamp((int) Math.round(y * 1000 / Math.max(1, height - box[3])), 0, 1000);
+			if (dragging == PICK) {
+				config.pickX = px;
+				config.pickY = py;
+			} else {
+				config.dropX = px;
+				config.dropY = py;
+			}
 		} else {
 			int px = clamp((int) Math.round(x * 1000 / Math.max(1, width - box[2])), 0, 1000);
 			int py = clamp((int) Math.round(y * 1000 / Math.max(1, height - box[3])), 0, 1000);
@@ -106,13 +121,14 @@ public final class HudEditScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		for (int id = 0; id <= SCORE; id++) {
+		for (int id = 0; id <= DROP; id++) {
 			if (!on(id)) continue;
 			int[] box = box(id);
 			g.fill(box[0] - 1, box[1] - 1, box[0] + box[2] + 1, box[1] + box[3] + 1, 0x5522E288);
-			if (id == SCORE) g.text(font, "Scoreboard", box[0] + 3, box[1] + 3, 0xFFFFFFFF, true);
+			if (id == PICK || id == DROP) Notifier.drawSample(g, config, id == DROP);
+			else if (id == SCORE) g.text(font, "Scoreboard", box[0] + 3, box[1] + 3, 0xFFFFFFFF, true);
 			else Overlays.draw(g, config, id, true);
 		}
-		g.centeredText(font, "Drag to move. Turn things on in Mods > Status or HUD.", width / 2, height / 2 + 6, 0xFFFFFFFF);
+		g.centeredText(font, "Drag to move. Turn things on in the Mods menu.", width / 2, height / 2 + 6, 0xFFFFFFFF);
 	}
 }

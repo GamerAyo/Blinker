@@ -152,6 +152,25 @@ public final class Config {
 	public boolean lowShield = false;
 	public int shieldLow = 40;
 
+	// Items and utility
+	public boolean noHotbarScroll = false;
+	public boolean noInvScroll = false;
+	public boolean enderPreview = true;
+	public boolean enderLook = true;
+	public boolean ctrlPreview = true;
+	public boolean pickups = true;
+	public boolean drops = true;
+	public boolean deathCoords = true;
+	public boolean duraWarn = true;
+	public boolean itemTotal = true;
+	public boolean ttsInterrupt = true;
+	public int noteSeconds = 3;
+	public int pickX = 1000;
+	public int pickY = 150;
+	public int dropX = 1000;
+	public int dropY = 380;
+	public int chScale = 100; // % size of the whole crosshair
+
 	// Crosshair
 	public boolean crosshair = false;
 	public int chShape = 0;
@@ -237,6 +256,10 @@ public final class Config {
 		extraY = fresh.extraY;
 		scoreX = 0;
 		scoreY = 0;
+		pickX = fresh.pickX;
+		pickY = fresh.pickY;
+		dropX = fresh.dropX;
+		dropY = fresh.dropY;
 	}
 
 	/** The loaded settings, for the parts that draw your hands. */
@@ -296,15 +319,17 @@ public final class Config {
 		mainHand = hand(mainHand);
 		offHand = hand(offHand);
 		zoomLevel = Math.max(2, Math.min(10, zoomLevel));
-		chSize = Math.max(1, Math.min(12, chSize));
-		chPixel = Math.max(1, Math.min(3, chPixel));
+		chSize = Math.max(1, Math.min(40, chSize));
+		chPixel = Math.max(1, Math.min(6, chPixel));
 		if (chDraw == null || !chDraw.matches("[01]{225}")) chDraw = defaultDrawing(false);
 		if (chDrawHit == null || !chDrawHit.matches("[01]{225}")) chDrawHit = defaultDrawing(true);
 		extraOn = extraOn == null ? new boolean[EXTRAS] : Arrays.copyOf(extraOn, EXTRAS);
 		if (extraX == null || extraX.length != EXTRAS) extraX = new int[EXTRAS];
 		if (extraY == null || extraY.length != EXTRAS) extraY = defaultExtraY();
-		chGap = Math.max(0, Math.min(8, chGap));
-		chThick = Math.max(1, Math.min(4, chThick));
+		chGap = Math.max(0, Math.min(20, chGap));
+		chThick = Math.max(1, Math.min(8, chThick));
+		chScale = Math.max(50, Math.min(400, chScale));
+		noteSeconds = Math.max(1, Math.min(10, noteSeconds));
 		textScale = Math.max(50, Math.min(200, textScale));
 		armorScale = Math.max(50, Math.min(200, armorScale));
 		scoreScale = Math.max(50, Math.min(150, scoreScale));

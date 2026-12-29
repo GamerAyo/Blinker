@@ -14,18 +14,29 @@ import net.minecraft.network.chat.Component;
 public final class ModsScreen extends Screen {
 	private record Mod(int tab, String name, Predicate<Config> on, Consumer<Config> flip) { }
 
-	private static final String[] TABS = {"Visual", "Hand", "Camera", "Chat", "Voice", "HUD", "Status"};
+	private static final String[] TABS = {"Visual", "Hand", "Camera", "Chat", "Voice", "HUD", "Status", "Items"};
 	private static final int W = 312;
 	private static final List<Mod> MODS = new ArrayList<>();
 
 	static {
 		mod(0, "Skin blinking", c -> c.blinking, c -> c.blinking = !c.blinking);
 		mod(0, "HUD indicator", c -> c.hud, c -> c.hud = !c.hud);
-		mod(0, "Map previews", c -> c.maps, c -> c.maps = !c.maps);
-		mod(0, "Shulker preview", c -> c.shulker, c -> c.shulker = !c.shulker);
 		mod(0, "Title screen button", c -> c.titleButton, c -> c.titleButton = !c.titleButton);
 		mod(0, "Pause menu button", c -> c.pauseButton, c -> c.pauseButton = !c.pauseButton);
 		mod(0, "Options button", c -> c.optionsButton, c -> c.optionsButton = !c.optionsButton);
+		mod(7, "Map previews", c -> c.maps, c -> c.maps = !c.maps);
+		mod(7, "Shulker preview", c -> c.shulker, c -> c.shulker = !c.shulker);
+		mod(7, "Ender chest preview", c -> c.enderPreview, c -> c.enderPreview = !c.enderPreview);
+		mod(7, "Look at ender chest", c -> c.enderLook, c -> c.enderLook = !c.enderLook);
+		mod(7, "Ctrl to look inside", c -> c.ctrlPreview, c -> c.ctrlPreview = !c.ctrlPreview);
+		mod(7, "No hotbar scroll", c -> c.noHotbarScroll, c -> c.noHotbarScroll = !c.noHotbarScroll);
+		mod(7, "No inventory scroll", c -> c.noInvScroll, c -> c.noInvScroll = !c.noInvScroll);
+		mod(5, "Pickup notices", c -> c.pickups, c -> c.pickups = !c.pickups);
+		mod(5, "Drop notices", c -> c.drops, c -> c.drops = !c.drops);
+		mod(5, "Death coordinates", c -> c.deathCoords, c -> c.deathCoords = !c.deathCoords);
+		mod(5, "Low durability alert", c -> c.duraWarn, c -> c.duraWarn = !c.duraWarn);
+		mod(5, "Held item total", c -> c.itemTotal, c -> c.itemTotal = !c.itemTotal);
+		mod(4, "New cuts off old", c -> c.ttsInterrupt, c -> c.ttsInterrupt = !c.ttsInterrupt);
 		mod(1, "Hand View", c -> c.handView, c -> c.handView = !c.handView);
 		mod(1, "Hands-only bobbing", c -> c.handBobOnly, c -> c.handBobOnly = !c.handBobOnly);
 		mod(1, "Hide empty hand", c -> c.hideArm, c -> c.hideArm = !c.hideArm);
@@ -101,9 +112,12 @@ public final class ModsScreen extends Screen {
 	protected void init() {
 		left = (width - W) / 2;
 		top = Math.max(2, (height - 200) / 2);
+		int at = 0;
 		for (int i = 0; i < TABS.length; i++) {
 			int index = i;
-			add((i == tab ? "\u00a7e\u00a7n" : "") + TABS[i], i * 45, 16, 42, () -> tab = index);
+			int wide = font.width(TABS[i]) + 8;
+			add((i == tab ? "\u00a7e\u00a7n" : "") + TABS[i], at, 16, wide, () -> tab = index);
+			at += wide + 2;
 		}
 		int shown = 0;
 		for (Mod mod : MODS) {

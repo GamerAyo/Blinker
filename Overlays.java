@@ -81,7 +81,8 @@ public final class Overlays {
 				original.extractRenderState(g, delta);
 			} else if (client.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON) {
 				boolean mob = config.chHit && client.hitResult instanceof EntityHitResult hit
-						&& hit.getEntity() instanceof LivingEntity living && living.isAlive();
+						&& hit.getEntity() instanceof LivingEntity living && living.isAlive()
+					&& inReach(client, hit);
 				crosshair(g, config, g.guiWidth() / 2, g.guiHeight() / 2, mob);
 			}
 		});
@@ -97,6 +98,15 @@ public final class Overlays {
 			original.extractRenderState(g, delta);
 			g.pose().popMatrix();
 		});
+	}
+
+	/**
+	 * Uses your real reach, which a server can change. Spears reach further than the normal
+	 * value, so for those the game's own target is trusted.
+	 */
+	private static boolean inReach(Minecraft client, EntityHitResult hit) {
+		if (client.player.getMainHandItem().getItem().toString().contains("spear")) return true;
+		return client.player.getEyePosition().distanceTo(hit.getLocation()) <= client.player.entityInteractionRange() + 0.001;
 	}
 
 	public static boolean shown(Config config, int id) {
@@ -315,9 +325,14 @@ public final class Overlays {
 			}
 		}
 		if (config.chDot && shape != 1 && shape != DRAWN) parts.add(new int[] {lo, lo, hi, hi});
+		float scale = config.chScale / 100f;
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().scale(scale, scale);
 		if (config.chOutline) {
-			for (int[] p : parts) g.fill(cx + p[0] - 1, cy + p[1] - 1, cx + p[2] + 1, cy + p[3] + 1, 0xFF000000);
+			for (int[] p : parts) g.fill(p[0] - 1, p[1] - 1, p[2] + 1, p[3] + 1, 0xFF000000);
 		}
-		for (int[] p : parts) g.fill(cx + p[0], cy + p[1], cx + p[2], cy + p[3], color(mob ? config.chHitColor : config.chColor));
+		for (int[] p : parts) g.fill(p[0], p[1], p[2], p[3], color(mob ? config.chHitColor : config.chColor));
+		g.pose().popMatrix();
 	}
 }

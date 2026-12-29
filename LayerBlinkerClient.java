@@ -48,6 +48,10 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 		Overlays.register(config);
 		Freelook.register(config, key("freelook", InputConstants.KEY_LALT, category));
 		Zoom.register(config, key("zoom", InputConstants.KEY_Z, category));
+		Utility.register(config);
+		Notifier.register(config);
+		EnderMemory.register();
+		ChestView.register();
 		KeyMapping mods = key("mods", InputConstants.KEY_RSHIFT, category);
 		Social.register(config);
 		KeyMapping hand = key("hand", InputConstants.UNKNOWN.getValue(), category);

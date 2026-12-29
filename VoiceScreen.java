@@ -118,6 +118,6 @@ public final class VoiceScreen extends Screen {
 				left, top + 145, 0xFFFFD75E, true);
 		g.fill(left, top + 198, left + W, top + 202, 0xFF12151C);
 		g.fill(left, top + 198, left + W * Voice.level / 100, top + 202, 0xFF22E288);
-		g.text(font, Voice.status, left + 104, top + 211, 0xFFFF6B6B, true);
+		g.text(font, Voice.status, left + 104, top + 211, Voice.status.startsWith("Speech started") ? 0xFFAAAAAA : 0xFFFF6B6B, true);
 	}
 }

@@ -27,6 +27,8 @@ Open Voice from the list. Speech uses Windows voices.
 - CAPS = yell: a message typed all in capitals is shouted
 - Pick a window: sends that program's sound (Windows 10 2004 or newer)
 - Delay before speaking (0 = instant) and "Hear my own speech"
+- Long messages start playing after the first sentence. "New cuts off old" drops the previous
+  message when you send another. The Voice screen shows how long the last one took to start.
 - Ctrl+T in chat: speech mode. Messages are spoken and not sent (needs "Speak my chat" on).
   Commands starting with / still work. Press Ctrl+T in chat again to leave.
 
@@ -46,9 +48,20 @@ The custom crosshair has no attack cooldown indicator.
 
 Mods > Status: FPS, ping, coordinates, direction, clicks per second, clock, speed, memory, server.
 Customize > Crosshair / On mob: draw your own, and a different one while a mob or player is in reach.
+Size, gap, thickness and overall scale have - and + buttons. "In reach" uses your actual reach,
+including changes a server makes to it.
 
-## Shulker boxes
-Hover a shulker box to see what's inside.
+## Shulker boxes and ender chests
+Hover one in your inventory to see its slots. Tap Ctrl (press and let go) to look inside: hover
+items for tooltips, click a shulker box to open it, tap Ctrl again to go back.
+The game only knows your ender chest while it is open, so open it once first; the preview shows
+what it held last time. Looking at a placed ender chest shows the same.
+Maps show their pictures, only if you've carried or seen them since joining the server.
+
+## Items tab and extras
+Pickup (+) and drop (-) lines, each movable in "Move things on screen". Switches to stop the
+mouse wheel changing hotbar slots or scrolling inventories. Also: death coordinates in chat,
+a low durability alert, and the total of the item you hold. All have switches in Mods.
 
 ## Hand View
 Toolbox > Hand View: drag sliders to resize, move and turn what you hold, for each hand.

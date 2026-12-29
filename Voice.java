@@ -58,6 +58,7 @@ public final class Voice {
 	});
 
 	private static volatile int cancelled;
+	private static volatile int newest;
 	private static volatile Config config;
 	private static volatile Thread capture;
 	private static volatile long lastPoll;
@@ -137,7 +138,7 @@ public final class Voice {
 			+ "    $p = $line.Split('|');"
 			+ "    $v = $u.GetString([Convert]::FromBase64String($p[0]));"
 			+ "    if (-not $v) { $v = $default };"
-			+ "    $s.SelectVoice($v);"
+			+ "    if ($s.Voice.Name -ne $v) { $s.SelectVoice($v) };"
 			+ "    $s.Rate = [int]$p[1];"
 			+ "    $m = New-Object System.IO.MemoryStream;"
 			+ "    $s.SetOutputToAudioStream($m, $f);"
@@ -162,7 +163,7 @@ public final class Voice {
 		if (!windows()) return;
 		SPEAKER.execute(() -> {
 			try {
-				if (engine == null || !engine.isAlive()) synthesize("", 0, "ready");
+				if (engine == null || !engine.isAlive()) synthesize(config.ttsVoice, config.ttsRate, "ready");
 			} catch (Exception e) {
 				System.err.println("[Toolbox] Speech engine did not start: " + e);
 			}
@@ -185,6 +186,9 @@ public final class Voice {
 				Arrays.stream(c.stackOn ? c.ttsStack : new int[0])).toArray();
 		long due = System.currentTimeMillis() + (test ? 0 : Math.max(0, Math.min(10_000, c.ttsDelay)));
 		int generation = cancelled;
+		int number = ++newest;
+		boolean interrupt = c.ttsInterrupt;
+		long asked = System.currentTimeMillis();
 		SPEAKER.execute(() -> {
 			try {
 				double pitch = yell ? 1.12 : 1;
@@ -192,20 +196,67 @@ public final class Voice {
 				pitch = Math.max(0.5, Math.min(2, pitch));
 				// Speak slower or faster first, so changing the pitch afterwards keeps the normal pace.
 				int rate = (int) Math.round(c.ttsRate - 10 * Math.log(pitch) / Math.log(3));
-				byte[] data = synthesize(c.ttsVoice, Math.max(-10, Math.min(10, rate)), line);
-				short[] samples = effect(data, chain, pitch, yell, c.ttsVolume / 100f);
-				long wait = due - System.currentTimeMillis();
-				if (wait > 0) Thread.sleep(wait);
-				// "Stop" or leaving voice chat during the delay drops the message.
-				if (generation != cancelled || (!test && !canSpeak())) return;
-				if (test || c.ttsHear) play(samples);
-				if (!test) queue(samples);
-				status = "";
+				// Long messages are made a sentence at a time, so the first one starts without waiting for the rest.
+				List<String> parts = whole(chain) ? List.of(line) : sentences(line);
+				for (int i = 0; i < parts.size(); i++) {
+					if (generation != cancelled || (interrupt && number != newest)) return;
+					byte[] data = synthesize(c.ttsVoice, Math.max(-10, Math.min(10, rate)), parts.get(i));
+					short[] samples = effect(trim(data), chain, pitch, yell, c.ttsVolume / 100f);
+					if (i == 0) {
+						long wait = due - System.currentTimeMillis();
+						if (wait > 0) Thread.sleep(wait);
+					}
+					// "Stop" or leaving voice chat during the delay drops the message.
+					if (generation != cancelled || (!test && !canSpeak())) return;
+					if (i == 0) {
+						if (interrupt) SPEECH.clear();
+						status = "Speech started after " + (System.currentTimeMillis() - asked) + " ms";
+						System.out.println("[Toolbox] " + status);
+					}
+					if (test || c.ttsHear) play(samples, number, interrupt);
+					if (!test) queue(samples);
+				}
 			} catch (Exception e) {
 				status = "Speech failed";
 				System.err.println("[Toolbox] Speech failed: " + e);
 			}
 		});
+	}
+
+	/** Echoes and backwards speech need the whole message at once. */
+	private static boolean whole(int[] chain) {
+		for (int style : chain) {
+			if (style == 7 || style == 8 || style == 11 || style == 14 || style == 18 || style == 19) return true;
+		}
+		return false;
+	}
+
+	/** Splits after punctuation, keeping short bits together. */
+	static List<String> sentences(String text) {
+		List<String> parts = new ArrayList<>();
+		StringBuilder part = new StringBuilder();
+		for (String bit : text.split("(?<=[.!?;:,])\\s+")) {
+			if (part.length() > 0) part.append(' ');
+			part.append(bit);
+			if (part.length() >= 30) {
+				parts.add(part.toString());
+				part.setLength(0);
+			}
+		}
+		if (part.length() > 0) parts.add(part.toString());
+		return parts.isEmpty() ? List.of(text) : parts;
+	}
+
+	/** Windows puts silence before and after speech; cutting it gets the words out sooner. */
+	static byte[] trim(byte[] data) {
+		int length = data.length / 2;
+		int first = 0;
+		int last = length - 1;
+		while (first < length && Math.abs((short) ((data[first * 2] & 0xFF) | (data[first * 2 + 1] << 8))) < 250) first++;
+		while (last > first && Math.abs((short) ((data[last * 2] & 0xFF) | (data[last * 2 + 1] << 8))) < 250) last--;
+		if (first >= length) return data;
+		// Keep 5 ms in front and 80 ms behind, so words aren't clipped and sentences keep a pause.
+		return Arrays.copyOfRange(data, Math.max(0, first - 240) * 2, Math.min(length, last + 3840) * 2);
 	}
 
 	private static byte[] synthesize(String voice, int rate, String text) throws Exception {
@@ -357,24 +408,42 @@ public final class Voice {
 		return longer;
 	}
 
+	// Only touched on the PLAYER thread. Kept open, because opening it takes a moment each time.
+	private static SourceDataLine speakers;
+	private static long spoke;
+
 	/** Plays on your own speakers, without holding up what goes to voice chat. */
-	private static void play(short[] samples) {
+	private static void play(short[] samples, int number, boolean interrupt) {
 		int generation = cancelled;
 		PLAYER.execute(() -> {
+			if (interrupt && number != newest) return;
 			byte[] data = new byte[samples.length * 2];
 			for (int i = 0; i < samples.length; i++) {
 				data[i * 2] = (byte) samples[i];
 				data[i * 2 + 1] = (byte) (samples[i] >> 8);
 			}
-			try (SourceDataLine out = AudioSystem.getSourceDataLine(MONO)) {
-				out.open(MONO);
-				out.start();
-				for (int at = 0; at < data.length && generation == cancelled; at += FRAME * 2) {
-					out.write(data, at, Math.min(FRAME * 2, data.length - at));
+			try {
+				// Reopen after a long break, in case you switched headphones.
+				if (speakers != null && System.currentTimeMillis() - spoke > 300_000) {
+					speakers.close();
+					speakers = null;
 				}
-				out.drain();
+				if (speakers == null) {
+					speakers = AudioSystem.getSourceDataLine(MONO);
+					speakers.open(MONO, FRAME * 2 * 5);
+					speakers.start();
+				}
+				for (int at = 0; at < data.length; at += FRAME * 2) {
+					if (generation != cancelled || (interrupt && number != newest)) {
+						speakers.flush();
+						break;
+					}
+					speakers.write(data, at, Math.min(FRAME * 2, data.length - at));
+				}
+				spoke = System.currentTimeMillis();
 			} catch (Exception e) {
 				status = "Could not play on your speakers";
+				speakers = null;
 			}
 		});
 	}
@@ -396,7 +465,7 @@ public final class Voice {
 	/** Reads the installed Windows voices in the background. */
 	public static void loadVoices() {
 		if (!windows() || !voices.isEmpty()) return;
-		SPEAKER.execute(() -> {
+		Thread lister = new Thread(() -> {
 			try {
 				ProcessBuilder builder = powershell("$ProgressPreference = 'SilentlyContinue';"
 						+ "Add-Type -AssemblyName System.Speech;"
@@ -409,7 +478,9 @@ public final class Voice {
 			} catch (IOException e) {
 				status = "Could not list voices";
 			}
-		});
+		}, "Toolbox voice list");
+		lister.setDaemon(true);
+		lister.start();
 	}
 
 	// ---- Audio from a recording device (for example a virtual cable an app plays into) ----
