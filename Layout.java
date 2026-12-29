@@ -1,0 +1,195 @@
+package dev.layerblinker;
+
+import net.minecraft.client.Minecraft;
+
+/** Where everything on screen sits and how big it is, so all of it can be dragged and resized the same way. */
+final class Layout {
+	static final int SCORE = Overlays.COUNT;
+	static final int PICK = SCORE + 1;
+	static final int DROP = SCORE + 2;
+	static final int INDICATOR = SCORE + 3;
+	static final int DURABILITY = SCORE + 4;
+	static final int TOTAL = SCORE + 5;
+	static final int PEEK = SCORE + 6;
+	static final int POTIONS = SCORE + 7;
+	static final int INVENTORY = SCORE + 8;
+	static final int PIECE = SCORE + 9; // eight armor pieces, when placed one by one
+	static final int ALL = PIECE + 8;
+
+	static final String DURABILITY_SAMPLE = "Low durability: Diamond Pickaxe (12 left)";
+
+	private Layout() { }
+
+	static boolean on(Config config, int id) {
+		if (id >= PIECE) return config.armor && !config.armorMoveAll && ArmorHud.enabled(config, id - PIECE);
+		if (id == Overlays.ARMOR) return config.armor && config.armorMoveAll;
+		return switch (id - SCORE) {
+			case 7 -> config.potions;
+			case 8 -> config.invHud;
+			case 0 -> config.scoreboard;
+			case 1 -> config.pickups;
+			case 2 -> config.drops;
+			case 3 -> config.hud;
+			case 4 -> config.duraWarn;
+			case 5 -> config.itemTotal;
+			case 6 -> config.enderLook || config.holderPeek;
+			default -> Overlays.shown(config, id);
+		};
+	}
+
+	/** Width in percent. An item follows the general setting until you resize it yourself. */
+	static int scaleX(Config config, int id) {
+		if (config.sizes[id] > 0) return config.sizes[id];
+		if (id == Overlays.ARMOR || id >= PIECE) return config.armorScale;
+		if (id == INDICATOR) return config.hudScale;
+		if (id == PEEK) return 75;
+		if (id == DURABILITY || id == TOTAL || id == POTIONS || id == INVENTORY) return 100;
+		return config.textScale;
+	}
+
+	static int scaleY(Config config, int id) {
+		return config.sizesY[id] > 0 ? config.sizesY[id] : scaleX(config, id);
+	}
+
+	/** {x, y, width, height} on a screen of this size. */
+	static int[] box(Config config, int id, int screenW, int screenH, boolean preview) {
+		if (id < SCORE) return Overlays.box(config, id, screenW, screenH, preview);
+		if (id == SCORE) return score(config, screenW, screenH);
+		if (id == PICK || id == DROP) return Notifier.box(config, id == DROP, screenW, screenH);
+
+		Minecraft client = Minecraft.getInstance();
+		int w;
+		int h;
+		if (id == INDICATOR) {
+			w = client.font.width(config.hudText.replace("{mode}", "Blinking").replace("{count}", "7/7")) + 8;
+			h = 12;
+		} else if (id == DURABILITY) {
+			w = client.font.width(DURABILITY_SAMPLE);
+			h = 10;
+		} else if (id == TOTAL) {
+			w = client.font.width("x1728");
+			h = 10;
+		} else if (id == POTIONS) {
+			int[] size = PotionHud.size(config, preview);
+			w = size[0];
+			h = size[1];
+		} else if (id == INVENTORY) {
+			int[] size = InventoryHud.size(config);
+			w = size[0];
+			h = size[1];
+		} else if (id >= PIECE) {
+			w = ArmorHud.cellWidth(config);
+			h = 18;
+		} else {
+			w = 170;
+			h = 72;
+		}
+		w = Math.round(w * scaleX(config, id) / 100f);
+		h = Math.round(h * scaleY(config, id) / 100f);
+
+		int i = id - INDICATOR;
+		if (config.posX[i] >= 0) {
+			return new int[] {config.posX[i] * Math.max(0, screenW - w) / 1000,
+					config.posY[i] * Math.max(0, screenH - h) / 1000, w, h};
+		}
+		// Not moved yet: the usual place.
+		if (id == INDICATOR) {
+			int place = Math.floorMod(config.hudPlace, Extras.HUD_PLACES.length);
+			return new int[] {place % 2 == 0 ? 4 : screenW - w - 4, place < 2 ? 4 : screenH - 64, w, h};
+		}
+		if (id == DURABILITY) return new int[] {(screenW - w) / 2, screenH - 72, w, h};
+		if (id == TOTAL) return new int[] {screenW / 2 + 120, screenH - 14, w, h};
+		if (id == POTIONS) return new int[] {screenW - w - 4, 4, w, h};
+		if (id == INVENTORY) return new int[] {4, screenH - h - 4, w, h};
+		if (id >= PIECE) return new int[] {screenW - w - 4, Math.max(0, screenH / 2 - 80 + (id - PIECE) * 20), w, h};
+		return new int[] {screenW / 2 + 14, screenH / 2 - 32, w, h};
+	}
+
+	/** The scoreboard's box: the one you set, or else wherever it is drawn now. */
+	private static int[] score(Config config, int screenW, int screenH) {
+		if (config.scoreFit) {
+			int w = Math.min(config.scoreW, screenW);
+			int h = Math.min(config.scoreH, screenH);
+			return new int[] {config.scoreBoxX * (screenW - w) / 1000, config.scoreBoxY * (screenH - h) / 1000, w, h};
+		}
+		int[] at = ScoreSize.natural();
+		if (at == null) return new int[] {screenW - 92, screenH / 2 - 35, 90, 70};
+		float s = config.scoreScale / 100f;
+		float x = screenW + config.scoreX * screenW / 1000f + (at[0] - screenW) * s;
+		float y = screenH / 2f + config.scoreY * screenH / 1000f + (at[1] - screenH / 2f) * s;
+		return new int[] {Math.round(x), Math.round(y), Math.round(at[2] * s), Math.round(at[3] * s)};
+	}
+
+	/** Puts the top left corner here, keeping it on screen. */
+	static void move(Config config, int id, double x, double y, int screenW, int screenH) {
+		if (id == SCORE) fix(config, screenW, screenH);
+		int[] box = box(config, id, screenW, screenH, true);
+		int px = share(x, screenW - box[2]);
+		int py = share(y, screenH - box[3]);
+		if (id < SCORE) {
+			Overlays.move(config, id, px, py);
+		} else if (id == SCORE) {
+			config.scoreBoxX = px;
+			config.scoreBoxY = py;
+		} else if (id == PICK) {
+			config.pickX = px;
+			config.pickY = py;
+		} else if (id == DROP) {
+			config.dropX = px;
+			config.dropY = py;
+		} else {
+			config.posX[id - INDICATOR] = px;
+			config.posY[id - INDICATOR] = py;
+		}
+	}
+
+	/** Stretches to this width and height while the top left corner stays where it is. */
+	static void resize(Config config, int id, double width, double height, int screenW, int screenH) {
+		if (id == SCORE) fix(config, screenW, screenH);
+		int[] box = box(config, id, screenW, screenH, true);
+		if (id == SCORE) {
+			config.scoreW = (int) Math.max(30, Math.min(screenW, Math.round(width)));
+			config.scoreH = (int) Math.max(20, Math.min(screenH, Math.round(height)));
+		} else {
+			int sx = scaleX(config, id);
+			int sy = scaleY(config, id);
+			config.sizes[id] = percent(sx * width / Math.max(1, box[2]));
+			config.sizesY[id] = percent(sy * height / Math.max(1, box[3]));
+		}
+		move(config, id, box[0], box[1], screenW, screenH);
+	}
+
+	private static int percent(double value) {
+		return (int) Math.max(10, Math.min(1000, Math.round(value)));
+	}
+
+	/** One notch of the mouse wheel: both directions together, keeping the shape. */
+	static void step(Config config, int id, int direction, int screenW, int screenH) {
+		int[] box = box(config, id, screenW, screenH, true);
+		double factor = direction > 0 ? 1.08 : 1 / 1.08;
+		if (id == SCORE) {
+			resize(config, id, box[2] * factor, box[3] * factor, screenW, screenH);
+			return;
+		}
+		int sx = scaleX(config, id);
+		int sy = scaleY(config, id);
+		config.sizes[id] = percent(sx * factor);
+		config.sizesY[id] = percent(sy * factor);
+		move(config, id, box[0], box[1], screenW, screenH);
+	}
+
+	/** From the first drag or resize, the scoreboard is kept to a box of your own. */
+	private static void fix(Config config, int screenW, int screenH) {
+		if (config.scoreFit) return;
+		int[] box = score(config, screenW, screenH);
+		config.scoreW = Math.max(30, box[2]);
+		config.scoreH = Math.max(20, box[3]);
+		config.scoreBoxX = share(box[0], screenW - config.scoreW);
+		config.scoreBoxY = share(box[1], screenH - config.scoreH);
+		config.scoreFit = true;
+	}
+
+	private static int share(double value, int room) {
+		return room <= 0 ? 0 : (int) Math.max(0, Math.min(1000, Math.round(value * 1000 / room)));
+	}
+}

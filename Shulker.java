@@ -112,18 +112,30 @@ public final class Shulker {
 			return Config.current != null && Config.current.ctrlPreview;
 		}
 
+		private static float scale() {
+			return Config.current == null ? 1 : Config.current.previewScale / 100f;
+		}
+
 		@Override
 		public int getWidth(Font font) {
-			return 9 * 18 + 8;
+			return Math.round((9 * 18 + 8) * scale());
 		}
 
 		@Override
 		public int getHeight(Font font) {
-			return rows(preview.items()) * 18 + 10 + (maps().size() + 3) / 4 * (BIG + 1) + (hint() ? 10 : 0);
+			return Math.round((rows(preview.items()) * 18 + 10 + (maps().size() + 3) / 4 * (BIG + 1) + (hint() ? 10 : 0)) * scale());
 		}
 
 		@Override
 		public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor g) {
+			g.pose().pushMatrix();
+			g.pose().translate(x, y);
+			g.pose().scale(scale(), scale());
+			draw(font, 0, 0, g);
+			g.pose().popMatrix();
+		}
+
+		private void draw(Font font, int x, int y, GuiGraphicsExtractor g) {
 			panel(g, font, preview.items(), x, y);
 			int under = y + rows(preview.items()) * 18 + 10;
 			List<MapId> maps = maps();

@@ -26,6 +26,7 @@ Open Voice from the list. Speech uses Windows voices.
 - Custom effects: stack up to 24 effects, applied in order
 - CAPS = yell: a message typed all in capitals is shouted
 - Pick a window: sends that program's sound (Windows 10 2004 or newer)
+- Muting yourself in voice chat also mutes speech and window audio ("Mute with voice chat")
 - Delay before speaking (0 = instant) and "Hear my own speech"
 - Long messages start playing after the first sentence. "New cuts off old" drops the previous
   message when you send another. The Voice screen shows how long the last one took to start.
@@ -51,17 +52,35 @@ Customize > Crosshair / On mob: draw your own, and a different one while a mob o
 Size, gap, thickness and overall scale have - and + buttons. "In reach" uses your actual reach,
 including changes a server makes to it.
 
+## Armor, potion and inventory HUDs
+Mods > HUD turns them on; settings are under "Move things on screen" > Armor / Potion / Inventory.
+- Armor: worn, held, arrow and free-slot counts, four number styles, bars, hide-above, and
+  "Move as one" off to place every piece separately.
+- Potions: replaces the game's effect icons. Mini mode, horizontal, gap, opacity, levels, names,
+  and a list for hiding effects.
+- Inventory: your 27 slots on screen, mini and vertical modes.
+Inspired by Inventory HUD+; written from scratch.
+
+## Resizing
+Right Shift > Move things on screen: drag to move; drag the white corner to stretch
+width and height separately, or scroll to resize evenly (10% to 1000%). Scroll over the crosshair to size it.
+The scoreboard is scaled to fit the box you set, whatever size the server's is. Preview and hover
+map sizes are under Customize > Text/Score.
+
 ## Shulker boxes and ender chests
 Hover one in your inventory to see its slots. Tap Ctrl (press and let go) to look inside: hover
 items for tooltips, click a shulker box to open it, tap Ctrl again to go back.
 The game only knows your ender chest while it is open, so open it once first; the preview shows
-what it held last time. Looking at a placed ender chest shows the same.
+what it held last time. Looking at a placed ender chest shows the same ("Look at ender chest", off by default).
+Look at a player within reach who is holding a shulker box to see inside it ("Held shulker peek").
+It only shows what the server sends, and some servers may not allow it, so check their rules.
 Maps show their pictures, only if you've carried or seen them since joining the server.
 
 ## Items tab and extras
 Pickup (+) and drop (-) lines, each movable in "Move things on screen". Switches to stop the
 mouse wheel changing hotbar slots or scrolling inventories. Also: death coordinates in chat,
 a low durability alert, and the total of the item you hold. All have switches in Mods.
+Death coordinates, durability alert, item total and "New cuts off old" are off by default.
 
 ## Hand View
 Toolbox > Hand View: drag sliders to resize, move and turn what you hold, for each hand.

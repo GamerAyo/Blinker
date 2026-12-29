@@ -93,7 +93,7 @@ public final class Maps {
 	private record Picture(MapId id) implements ClientTooltipComponent {
 		private static int size() {
 			int room = Minecraft.getInstance().getWindow().getGuiScaledHeight() - 60;
-			return Math.max(64, Math.min(128, room));
+			return Math.max(64, Math.min(Config.current == null ? 128 : Config.current.mapSize, room));
 		}
 
 		@Override

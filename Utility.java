@@ -13,9 +13,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -55,14 +57,14 @@ public final class Utility {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("layerblinker", "utility"), (g, delta) -> {
 			Minecraft client = Minecraft.getInstance();
 			if (client.player == null || client.debugEntries.isOverlayVisible() || client.gui.screen() != null) return;
-			if (config.duraWarn) durability(g, client);
-			if (config.itemTotal) total(g, client);
-			if (config.enderLook) peek(g, client);
+			if (config.duraWarn) durability(g, client, config);
+			if (config.itemTotal) total(g, client, config);
+			peek(g, client, config);
 		});
 	}
 
 	/** Names whichever worn or held item is closest to breaking, once it is at 10% or less. */
-	private static void durability(GuiGraphicsExtractor g, Minecraft client) {
+	private static void durability(GuiGraphicsExtractor g, Minecraft client, Config config) {
 		List<ItemStack> worn = new ArrayList<>();
 		worn.add(client.player.getMainHandItem());
 		worn.add(client.player.getOffhandItem());
@@ -81,11 +83,16 @@ public final class Utility {
 		}
 		if (worst == null) return;
 		String text = "Low durability: " + worst.getHoverName().getString() + " (" + (worst.getMaxDamage() - worst.getDamageValue()) + " left)";
-		g.centeredText(client.font, text, g.guiWidth() / 2, g.guiHeight() - 72, 0xFFFF5555);
+		int[] box = Layout.box(config, Layout.DURABILITY, g.guiWidth(), g.guiHeight(), false);
+		g.pose().pushMatrix();
+		g.pose().translate(box[0] + box[2] / 2f, box[1]);
+		g.pose().scale(Layout.scaleX(config, Layout.DURABILITY) / 100f, Layout.scaleY(config, Layout.DURABILITY) / 100f);
+		g.centeredText(client.font, text, 0, 0, 0xFFFF5555);
+		g.pose().popMatrix();
 	}
 
 	/** How many of the held item you carry altogether, next to the hotbar. */
-	private static void total(GuiGraphicsExtractor g, Minecraft client) {
+	private static void total(GuiGraphicsExtractor g, Minecraft client, Config config) {
 		ItemStack held = client.player.getMainHandItem();
 		if (held.isEmpty()) return;
 		Inventory inventory = client.player.getInventory();
@@ -95,21 +102,41 @@ public final class Utility {
 			if (ItemStack.isSameItemSameComponents(stack, held)) total += stack.getCount();
 		}
 		if (total > held.getCount()) {
-			g.text(client.font, "x" + total, g.guiWidth() / 2 + 120, g.guiHeight() - 14, 0xFFFFFFFF, true);
+			int[] box = Layout.box(config, Layout.TOTAL, g.guiWidth(), g.guiHeight(), false);
+			g.pose().pushMatrix();
+			g.pose().translate(box[0], box[1]);
+			g.pose().scale(Layout.scaleX(config, Layout.TOTAL) / 100f, Layout.scaleY(config, Layout.TOTAL) / 100f);
+			g.text(client.font, "x" + total, 0, 0, 0xFFFFFFFF, true);
+			g.pose().popMatrix();
 		}
 	}
 
-	/** Looking at a placed ender chest shows what was in yours last time. */
-	private static void peek(GuiGraphicsExtractor g, Minecraft client) {
-		if (!(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+	/** Looking at a placed ender chest, or a player holding a shulker box, shows what is inside. */
+	private static void peek(GuiGraphicsExtractor g, Minecraft client, Config config) {
+		if (config.holderPeek && client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player other
+				&& !other.isInvisible()) {
+			ItemStack held = other.getMainHandItem();
+			if (!Shulker.isShulker(held) || Shulker.contents(held) == null) held = other.getOffhandItem();
+			if (!Shulker.isShulker(held)) return;
+			List<ItemStack> inside = Shulker.contents(held);
+			if (inside != null) {
+				panel(g, client, config, other.getName().getString() + ": " + held.getHoverName().getString(), inside);
+			}
+			return;
+		}
+		if (!config.enderLook || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
 		if (client.level == null || !client.level.getBlockState(hit.getBlockPos()).is(Blocks.ENDER_CHEST)) return;
 		List<ItemStack> items = EnderMemory.items();
-		if (items == null) return;
+		if (items != null) panel(g, client, config, "Ender Chest (last time opened)", items);
+	}
+
+	private static void panel(GuiGraphicsExtractor g, Minecraft client, Config config, String title, List<ItemStack> items) {
+		int[] box = Layout.box(config, Layout.PEEK, g.guiWidth(), g.guiHeight(), false);
 		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f + 14, g.guiHeight() / 2f - 24);
-		g.pose().scale(0.75f, 0.75f);
-		g.text(client.font, "Ender Chest (last time opened)", 0, -10, 0xFFFFFFFF, true);
-		Shulker.panel(g, client.font, items, 0, 0);
+		g.pose().translate(box[0], box[1]);
+		g.pose().scale(Layout.scaleX(config, Layout.PEEK) / 100f, Layout.scaleY(config, Layout.PEEK) / 100f);
+		g.text(client.font, title, 0, 0, 0xFFFFFFFF, true);
+		Shulker.panel(g, client.font, items, 0, 10);
 		g.pose().popMatrix();
 	}
 }

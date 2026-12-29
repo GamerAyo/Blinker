@@ -28,6 +28,7 @@ public final class ModsScreen extends Screen {
 		mod(7, "Shulker preview", c -> c.shulker, c -> c.shulker = !c.shulker);
 		mod(7, "Ender chest preview", c -> c.enderPreview, c -> c.enderPreview = !c.enderPreview);
 		mod(7, "Look at ender chest", c -> c.enderLook, c -> c.enderLook = !c.enderLook);
+		mod(7, "Held shulker peek", c -> c.holderPeek, c -> c.holderPeek = !c.holderPeek);
 		mod(7, "Ctrl to look inside", c -> c.ctrlPreview, c -> c.ctrlPreview = !c.ctrlPreview);
 		mod(7, "No hotbar scroll", c -> c.noHotbarScroll, c -> c.noHotbarScroll = !c.noHotbarScroll);
 		mod(7, "No inventory scroll", c -> c.noInvScroll, c -> c.noInvScroll = !c.noInvScroll);
@@ -49,6 +50,8 @@ public final class ModsScreen extends Screen {
 		mod(2, "Freelook toggle key", c -> c.freelookToggle, c -> c.freelookToggle = !c.freelookToggle);
 		mod(6, "FPS", c -> c.fps, c -> c.fps = !c.fps);
 		mod(6, "Ping", c -> c.ping, c -> c.ping = !c.ping);
+		mod(5, "Potion HUD", c -> c.potions, c -> c.potions = !c.potions);
+		mod(5, "Inventory HUD", c -> c.invHud, c -> c.invHud = !c.invHud);
 		mod(5, "Armor status", c -> c.armor, c -> c.armor = !c.armor);
 		mod(5, "Custom crosshair", c -> c.crosshair, c -> c.crosshair = !c.crosshair);
 		mod(5, "Scoreboard", c -> c.scoreboard, c -> c.scoreboard = !c.scoreboard);
@@ -77,6 +80,7 @@ public final class ModsScreen extends Screen {
 		mod(4, "CAPS = yell", c -> c.ttsYell, c -> c.ttsYell = !c.ttsYell);
 		mod(4, "Hear my speech", c -> c.ttsHear, c -> c.ttsHear = !c.ttsHear);
 		mod(4, "Custom effects", c -> c.stackOn, c -> c.stackOn = !c.stackOn);
+		mod(4, "Mute with voice chat", c -> c.muteWithVoice, c -> c.muteWithVoice = !c.muteWithVoice);
 		mod(4, "Only push-to-talk", c -> c.voicePtt, c -> c.voicePtt = !c.voicePtt);
 	}
 
@@ -136,7 +140,7 @@ public final class ModsScreen extends Screen {
 			for (Mod mod : MODS) {
 				// The menu buttons stay, so you can always get back here.
 				// "Scoreboard" is the game's own, so off would hide it rather than remove a feature.
-				if (!mod.name().endsWith("button") && !mod.name().equals("Scoreboard") && mod.on().test(config)) mod.flip().accept(config);
+				if (!mod.name().endsWith("button") && !mod.name().equals("Scoreboard") && !mod.name().equals("Mute with voice chat") && mod.on().test(config)) mod.flip().accept(config);
 			}
 			config.reconnectButton = false;
 			Voice.stopCapture();

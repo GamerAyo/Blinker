@@ -62,9 +62,12 @@ public final class Voice {
 	private static volatile Config config;
 	private static volatile Thread capture;
 	private static volatile long lastPoll;
+	private static volatile long queuedAt;
 
 	public static volatile boolean pluginLoaded;
 	public static volatile boolean connected;
+	/** True while voice chat is muted and our sounds are set to follow it. */
+	public static volatile boolean muted;
 	/** Level of the captured device, 0 to 100. */
 	public static volatile int level;
 	public static volatile String status = "";
@@ -85,9 +88,19 @@ public final class Voice {
 	}
 
 	/** Called by the voice chat plugin every 20 ms. Null means nothing to add. */
-	public static short[] nextFrame(BooleanSupplier pushToTalkHeld) {
-		lastPoll = System.currentTimeMillis();
+	public static short[] nextFrame(BooleanSupplier pushToTalkHeld, boolean voiceMuted) {
+		long now = System.currentTimeMillis();
+		// Voice chat was off for a while: don't play what was waiting from before.
+		if (now - lastPoll > 2000 && now - queuedAt > 2000) SPEECH.clear();
+		lastPoll = now;
 		Config c = config;
+		muted = c != null && c.muteWithVoice && voiceMuted;
+		if (muted) {
+			// Thrown away, so nothing bursts out when you unmute.
+			SPEECH.clear();
+			DEVICE.clear();
+			return null;
+		}
 		if (c == null || !c.voiceMaster || (c.voicePtt && !pushToTalkHeld.getAsBoolean())) {
 			DEVICE.clear();
 			return null;
@@ -449,6 +462,7 @@ public final class Voice {
 	}
 
 	private static void queue(short[] samples) {
+		queuedAt = System.currentTimeMillis();
 		// Don't let old speech play if voice chat stopped asking for audio.
 		if (System.currentTimeMillis() - lastPoll > 2000) SPEECH.clear();
 		if (SPEECH.size() > 1500) return; // about 30 seconds already waiting

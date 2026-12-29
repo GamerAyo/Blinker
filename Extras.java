@@ -109,7 +109,7 @@ public final class Extras {
 		// Always show which extra sounds can go out.
 		if (Voice.pluginLoaded && config.voiceMaster && (config.tts || Voice.capturing())) {
 			String sources = (config.tts ? " speech" : "") + (Voice.capturing() ? " device-audio" : "");
-			line(g, client, config, "Voice:" + sources, place, rows++);
+			line(g, client, config, "Voice:" + sources + (Voice.muted ? " (muted)" : ""), place, rows++);
 		}
 		if (config.chatKeys && !config.stickyText.isEmpty()) {
 			line(g, client, config, "Chat locked (Ctrl+U)", place, rows);
@@ -117,16 +117,23 @@ public final class Extras {
 	}
 
 	private static void line(GuiGraphicsExtractor g, Minecraft client, Config config, String text, int place, int row) {
-		float scale = Math.max(50, Math.min(200, config.hudScale)) / 100f;
+		float scale = Layout.scaleX(config, Layout.INDICATOR) / 100f;
+		float tall = Layout.scaleY(config, Layout.INDICATOR) / 100f;
 		int w = client.font.width(text) + 8;
 		int x = place % 2 == 0 ? 4 : g.guiWidth() - Math.round(w * scale) - 4;
 		// The bottom positions sit above the chat box and hotbar.
-		int step = Math.round(14 * scale);
+		int step = Math.round(14 * tall);
 		int y = place < 2 ? 4 + row * step : g.guiHeight() - 64 - row * step;
 		int alpha = Math.max(0, Math.min(100, config.hudOpacity)) * 255 / 100;
+		// Once dragged, it stays where you put it and further lines go underneath.
+		if (config.posX[0] >= 0) {
+			int[] box = Layout.box(config, Layout.INDICATOR, g.guiWidth(), g.guiHeight(), false);
+			x = Math.min(box[0], g.guiWidth() - Math.round(w * scale));
+			y = box[1] + row * step;
+		}
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
-		g.pose().scale(scale, scale);
+		g.pose().scale(scale, tall);
 		g.fill(0, 0, w, 12, alpha << 24);
 		g.text(client.font, text, 4, 2, Config.color(config.hudColor, 0xFFFFFFFF), false);
 		g.pose().popMatrix();

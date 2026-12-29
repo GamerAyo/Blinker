@@ -10,7 +10,8 @@
 		"BobMixin",
 		"CameraMixin",
 		"TurnMixin",
-		"FireMixin"
+		"FireMixin",
+		"ScoreSizeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

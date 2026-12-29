@@ -86,16 +86,20 @@ public final class ChestView extends Screen {
 				.bounds(width / 2 + 2, bottom(), 80, 20).build());
 	}
 
+	private static float scale() {
+		return Config.current.previewScale / 100f;
+	}
+
 	private int left() {
-		return width / 2 - (9 * 18 + 8) / 2;
+		return width / 2 - Math.round((9 * 18 + 8) * scale() / 2);
 	}
 
 	private int top() {
-		return Math.max(20, height / 2 - (Shulker.rows(path.peek().items()) * 18 + 8) / 2 - 10);
+		return Math.max(20, height / 2 - Math.round((Shulker.rows(path.peek().items()) * 18 + 8) * scale() / 2) - 10);
 	}
 
 	private int bottom() {
-		return top() + Shulker.rows(path.peek().items()) * 18 + 14;
+		return top() + Math.round((Shulker.rows(path.peek().items()) * 18 + 8) * scale()) + 6;
 	}
 
 	private void goBack() {
@@ -106,8 +110,8 @@ public final class ChestView extends Screen {
 	/** The item under the mouse, or an empty stack. */
 	private ItemStack at(double x, double y) {
 		List<ItemStack> items = path.peek().items();
-		int column = (int) Math.floor((x - left() - 4) / 18);
-		int row = (int) Math.floor((y - top() - 4) / 18);
+		int column = (int) Math.floor(((x - left()) / scale() - 4) / 18);
+		int row = (int) Math.floor(((y - top()) / scale() - 4) / 18);
 		int index = row * 9 + column;
 		return column < 0 || column > 8 || row < 0 || index >= items.size() ? ItemStack.EMPTY : items.get(index);
 	}
@@ -137,7 +141,11 @@ public final class ChestView extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		g.centeredText(font, path.peek().title(), width / 2, top() - 12, 0xFFFFFFFF);
-		Shulker.panel(g, font, path.peek().items(), left(), top());
+		g.pose().pushMatrix();
+		g.pose().translate(left(), top());
+		g.pose().scale(scale(), scale());
+		Shulker.panel(g, font, path.peek().items(), 0, 0);
+		g.pose().popMatrix();
 		g.centeredText(font, "Click a shulker box to open it. Tap Ctrl to close.", width / 2, bottom() + 26, 0xFFAAAAAA);
 		ItemStack stack = at(mouseX, mouseY);
 		if (!stack.isEmpty()) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);

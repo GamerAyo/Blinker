@@ -46,6 +46,8 @@ public final class LayerBlinkerClient implements ClientModInitializer {
 		Maps.register();
 		Shulker.register();
 		Overlays.register(config);
+		PotionHud.register(config);
+		InventoryHud.register(config);
 		Freelook.register(config, key("freelook", InputConstants.KEY_LALT, category));
 		Zoom.register(config, key("zoom", InputConstants.KEY_Z, category));
 		Utility.register(config);

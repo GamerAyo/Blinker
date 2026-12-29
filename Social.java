@@ -52,6 +52,8 @@ public final class Social {
 				tell("Text-to-speech is off. Not sent.");
 			} else if (!Voice.canSpeak()) {
 				tell("Voice chat isn't ready. Not sent.");
+			} else if (Voice.muted) {
+				tell("You're muted in voice chat. Not said or sent.");
 			} else {
 				lastMessage = message;
 				Voice.speak(message, false);

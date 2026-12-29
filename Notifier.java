@@ -160,9 +160,9 @@ public final class Notifier {
 
 	/** {x, y, width, height}, for drawing and for dragging in the editor. */
 	static int[] box(Config config, boolean drop, int screenW, int screenH) {
-		float scale = config.textScale / 100f;
-		int w = Math.round(WIDTH * scale);
-		int h = Math.round(LINES * ROW * scale);
+		int id = drop ? Layout.DROP : Layout.PICK;
+		int w = Math.round(WIDTH * Layout.scaleX(config, id) / 100f);
+		int h = Math.round(LINES * ROW * Layout.scaleY(config, id) / 100f);
 		int px = drop ? config.dropX : config.pickX;
 		int py = drop ? config.dropY : config.pickY;
 		return new int[] {px * Math.max(0, screenW - w) / 1000, py * Math.max(0, screenH - h) / 1000, w, h};
@@ -171,20 +171,24 @@ public final class Notifier {
 	/** An example line for the editor. */
 	static void drawSample(GuiGraphicsExtractor g, Config config, boolean drop) {
 		int[] box = box(config, drop, g.guiWidth(), g.guiHeight());
-		g.text(Minecraft.getInstance().font, drop ? "-64 Diamond" : "+64 Diamond",
-				box[0] + 3, box[1] + 3, drop ? 0xFFFF5555 : 0xFF55FF55, true);
+		int id = drop ? Layout.DROP : Layout.PICK;
+		g.pose().pushMatrix();
+		g.pose().translate(box[0], box[1]);
+		g.pose().scale(Layout.scaleX(config, id) / 100f, Layout.scaleY(config, id) / 100f);
+		g.text(Minecraft.getInstance().font, drop ? "-64 Diamond" : "+64 Diamond", 3, 3, drop ? 0xFFFF5555 : 0xFF55FF55, true);
+		g.pose().popMatrix();
 	}
 
 	private static void draw(GuiGraphicsExtractor g, Config config, boolean drop, List<Line> lines) {
 		if (lines.isEmpty()) return;
 		Minecraft client = Minecraft.getInstance();
 		int[] box = box(config, drop, g.guiWidth(), g.guiHeight());
-		float scale = config.textScale / 100f;
+		int id = drop ? Layout.DROP : Layout.PICK;
 		boolean right = box[0] + box[2] / 2 > g.guiWidth() / 2;
 		long time = System.currentTimeMillis();
 		g.pose().pushMatrix();
 		g.pose().translate(box[0], box[1]);
-		g.pose().scale(scale, scale);
+		g.pose().scale(Layout.scaleX(config, id) / 100f, Layout.scaleY(config, id) / 100f);
 		int y = 0;
 		for (Line line : lines) {
 			String text = (drop ? "-" : "+") + line.count + " " + line.name;

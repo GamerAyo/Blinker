@@ -21,7 +21,8 @@ public final class VoicePlugin implements VoicechatPlugin {
 		});
 		// Extra audio is mixed into your own transmission, so server voice permissions still apply.
 		registration.registerEvent(MergeClientSoundEvent.class, event -> {
-			short[] frame = Voice.nextFrame(() -> event.getVoicechat().isPushToTalkKeyPressed());
+			short[] frame = Voice.nextFrame(() -> event.getVoicechat().isPushToTalkKeyPressed(),
+					event.getVoicechat().isMuted() || event.getVoicechat().isDisabled());
 			if (frame != null) event.mergeAudio(frame);
 		});
 	}

@@ -109,6 +109,7 @@ public final class Config {
 	public boolean reconnectButton = true;
 	public boolean voiceMaster = true;
 	public boolean voicePtt = false;
+	public boolean muteWithVoice = true; // muting in voice chat also mutes speech and window audio
 	public boolean tts = false;
 	public String ttsVoice = "";
 	public int ttsRate = 0;
@@ -156,20 +157,70 @@ public final class Config {
 	public boolean noHotbarScroll = false;
 	public boolean noInvScroll = false;
 	public boolean enderPreview = true;
-	public boolean enderLook = true;
+	public boolean enderLook = false;
 	public boolean ctrlPreview = true;
 	public boolean pickups = true;
 	public boolean drops = true;
-	public boolean deathCoords = true;
-	public boolean duraWarn = true;
-	public boolean itemTotal = true;
-	public boolean ttsInterrupt = true;
+	public boolean deathCoords = false;
+	public boolean duraWarn = false;
+	public boolean itemTotal = false;
+	public boolean ttsInterrupt = false;
 	public int noteSeconds = 3;
 	public int pickX = 1000;
 	public int pickY = 150;
 	public int dropX = 1000;
 	public int dropY = 380;
 	public int chScale = 100; // % size of the whole crosshair
+
+	// Sizes and places of things on screen
+	public int[] sizes = new int[Layout.ALL]; // width %, 0 = follow the general setting
+	public int[] sizesY = new int[Layout.ALL]; // height %, 0 = same as width
+	public int[] posX = unmoved(); // everything from the indicator onwards
+	public int[] posY = unmoved();
+	public boolean scoreFit = false; // keep the scoreboard inside the box below
+	public boolean scoreStretch = true;
+	public boolean holderPeek = true; // contents of a shulker another player is holding
+	public int version = 0;
+	public int scoreBoxX = 1000;
+	public int scoreBoxY = 500;
+	public int scoreW = 100;
+	public int scoreH = 90;
+	public int previewScale = 100; // shulker and ender chest previews
+	public int mapSize = 128;
+
+	// Armor, potion and inventory displays
+	public boolean armorMoveAll = true;
+	public boolean armorWorn = true;
+	public boolean armorArrows = true;
+	public boolean armorArrowsAlways = true;
+	public boolean armorFree = true;
+	public boolean armorBars = true;
+	public boolean armorCount = false;
+	public boolean armorDebug = false;
+	public int armorHideAbove = 100;
+	public int armorGap = 1;
+	public boolean potions = false;
+	public boolean potionMini = false;
+	public boolean potionHorizontal = false;
+	public boolean potionNames = false;
+	public boolean potionLevels = true;
+	public boolean potionHidden = false;
+	public boolean potionDebug = false;
+	public int potionAlpha = 100;
+	public int potionGap = 2;
+	public int potionBar = 300;
+	public List<String> seenEffects = new ArrayList<>();
+	public List<String> hiddenEffects = new ArrayList<>();
+	public boolean invHud = false;
+	public boolean invMini = false;
+	public boolean invVertical = false;
+	public int invAlpha = 80;
+
+	private static int[] unmoved() {
+		int[] places = new int[Layout.ALL - Layout.INDICATOR];
+		Arrays.fill(places, -1);
+		return places;
+	}
 
 	// Crosshair
 	public boolean crosshair = false;
@@ -260,6 +311,12 @@ public final class Config {
 		pickY = fresh.pickY;
 		dropX = fresh.dropX;
 		dropY = fresh.dropY;
+		sizes = fresh.sizes;
+		sizesY = fresh.sizesY;
+		posX = fresh.posX;
+		posY = fresh.posY;
+		scoreFit = false;
+		scoreScale = 100;
 	}
 
 	/** The loaded settings, for the parts that draw your hands. */
@@ -315,7 +372,26 @@ public final class Config {
 		return config;
 	}
 
+	/** Keeps saved places and marks any new ones as not moved yet. */
+	private static int[] places(int[] saved) {
+		int[] places = unmoved();
+		if (saved != null) System.arraycopy(saved, 0, places, 0, Math.min(saved.length, places.length));
+		return places;
+	}
+
 	private void repair() {
+		if (version < 5) {
+			// Older settings files had the added extras switched on.
+			enderLook = deathCoords = duraWarn = itemTotal = ttsInterrupt = false;
+			scoreStretch = true;
+			version = 5;
+		}
+		if (version < 6) {
+			// "Bar" used to be one of the number styles; bars now have their own switch.
+			armorBars = armorText == 2;
+			if (armorText == 2) armorText = 3;
+			version = 6;
+		}
 		mainHand = hand(mainHand);
 		offHand = hand(offHand);
 		zoomLevel = Math.max(2, Math.min(10, zoomLevel));
@@ -328,8 +404,29 @@ public final class Config {
 		if (extraY == null || extraY.length != EXTRAS) extraY = defaultExtraY();
 		chGap = Math.max(0, Math.min(20, chGap));
 		chThick = Math.max(1, Math.min(8, chThick));
-		chScale = Math.max(50, Math.min(400, chScale));
+		chScale = Math.max(25, Math.min(800, chScale));
 		noteSeconds = Math.max(1, Math.min(10, noteSeconds));
+		sizes = sizes == null ? new int[Layout.ALL] : Arrays.copyOf(sizes, Layout.ALL);
+		sizesY = sizesY == null ? new int[Layout.ALL] : Arrays.copyOf(sizesY, Layout.ALL);
+		for (int i = 0; i < Layout.ALL; i++) {
+			sizes[i] = sizes[i] <= 0 ? 0 : Math.max(10, Math.min(1000, sizes[i]));
+			sizesY[i] = sizesY[i] <= 0 ? 0 : Math.max(10, Math.min(1000, sizesY[i]));
+		}
+		posX = places(posX);
+		posY = places(posY);
+		armorHideAbove = Math.max(5, Math.min(100, armorHideAbove));
+		armorGap = Math.max(0, Math.min(20, armorGap));
+		potionGap = Math.max(0, Math.min(30, potionGap));
+		potionAlpha = Math.max(10, Math.min(100, potionAlpha));
+		potionBar = Math.max(30, Math.min(1200, potionBar));
+		invAlpha = Math.max(0, Math.min(100, invAlpha));
+		if (seenEffects == null) seenEffects = new ArrayList<>();
+		if (hiddenEffects == null) hiddenEffects = new ArrayList<>();
+		seenEffects.removeIf(id -> id == null || !id.contains(":"));
+		scoreW = Math.max(30, Math.min(1000, scoreW));
+		scoreH = Math.max(20, Math.min(1000, scoreH));
+		previewScale = Math.max(50, Math.min(200, previewScale));
+		mapSize = Math.max(64, Math.min(256, mapSize));
 		textScale = Math.max(50, Math.min(200, textScale));
 		armorScale = Math.max(50, Math.min(200, armorScale));
 		scoreScale = Math.max(50, Math.min(150, scoreScale));

@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 
 /** How the crosshair, armor status, low fire and shield, and the text overlays look. */
 public final class HudOptionsScreen extends Screen {
-	private static final String[] PAGES = {"Crosshair", "On mob", "Armor", "Fire/Shield", "Text/Score"};
+	private static final String[] PAGES = {"Crosshair", "On mob", "Fire/Shield", "Text/Score", "HUD+"};
 	private static final int W = 312;
 	private static int page;
 
@@ -41,7 +41,11 @@ public final class HudOptionsScreen extends Screen {
 		count = 0;
 		for (int i = 0; i < PAGES.length; i++) {
 			int index = i;
-			add((i == page ? "\u00a7e\u00a7n" : "") + PAGES[i], i * 63, 14, 60, () -> page = index);
+			add((i == page ? "\u00a7e\u00a7n" : "") + PAGES[i], i * 63, 14, 60, () -> {
+				// The last tab is its own screen.
+				if (index == PAGES.length - 1) minecraft.gui.setScreen(new HudPlusScreen(config, this));
+				else page = index;
+			});
 		}
 		if (page == 0) {
 			option("Custom crosshair: " + onOff(config.crosshair), () -> config.crosshair = !config.crosshair);
@@ -49,7 +53,7 @@ public final class HudOptionsScreen extends Screen {
 			stepper("Size: " + config.chSize, () -> config.chSize = Math.max(1, config.chSize - 1), () -> config.chSize = Math.min(40, config.chSize + 1));
 			stepper("Gap: " + config.chGap, () -> config.chGap = Math.max(0, config.chGap - 1), () -> config.chGap = Math.min(20, config.chGap + 1));
 			stepper("Thickness: " + config.chThick, () -> config.chThick = Math.max(1, config.chThick - 1), () -> config.chThick = Math.min(8, config.chThick + 1));
-			stepper("Overall: " + config.chScale + "%", () -> config.chScale = Math.max(50, config.chScale - 25), () -> config.chScale = Math.min(400, config.chScale + 25));
+			stepper("Overall: " + config.chScale + "%", () -> config.chScale = Math.max(25, config.chScale - 25), () -> config.chScale = Math.min(800, config.chScale + 25));
 			option("Color: " + Overlays.COLORS[Math.floorMod(config.chColor, Overlays.COLORS.length)], () -> config.chColor = (config.chColor + 1) % Overlays.COLORS.length);
 			option("Outline: " + onOff(config.chOutline), () -> config.chOutline = !config.chOutline);
 			option("Center dot: " + onOff(config.chDot), () -> config.chDot = !config.chDot);
@@ -61,18 +65,6 @@ public final class HudOptionsScreen extends Screen {
 			option("Color: " + Overlays.COLORS[Math.floorMod(config.chHitColor, Overlays.COLORS.length)], () -> config.chHitColor = (config.chHitColor + 1) % Overlays.COLORS.length);
 			option("Draw my own...", () -> minecraft.gui.setScreen(new CrosshairDrawScreen(config, this, true)));
 		} else if (page == 2) {
-			option("Armor status: " + onOff(config.armor), () -> config.armor = !config.armor);
-			option("Layout: " + (config.armorVertical ? "Vertical" : "Horizontal"), () -> config.armorVertical = !config.armorVertical);
-			option("Durability: " + Overlays.ARMOR_TEXT[Math.floorMod(config.armorText, 4)], () -> config.armorText = (config.armorText + 1) % 4);
-			option("Size: " + config.armorScale + "%", () -> config.armorScale = next(config.armorScale, 50, 200, 25));
-			option("Background: " + onOff(config.armorBack), () -> config.armorBack = !config.armorBack);
-			option("Color by wear: " + onOff(config.armorColor), () -> config.armorColor = !config.armorColor);
-			option("Main hand: " + onOff(config.armorHeld), () -> config.armorHeld = !config.armorHeld);
-			option("Off hand: " + onOff(config.armorOffhand), () -> config.armorOffhand = !config.armorOffhand);
-			option("Empty slots: " + onOff(config.armorEmpty), () -> config.armorEmpty = !config.armorEmpty);
-			option("Reverse order: " + onOff(config.armorReverse), () -> config.armorReverse = !config.armorReverse);
-			option("Numbers: " + (config.armorTextLeft ? "Left" : "Right"), () -> config.armorTextLeft = !config.armorTextLeft);
-		} else if (page == 3) {
 			option("Low fire: " + onOff(config.lowFire), () -> config.lowFire = !config.lowFire);
 			option("Low shield: " + onOff(config.lowShield), () -> config.lowShield = !config.lowShield);
 			option("Fire lowered: " + config.fireLow + "%", () -> config.fireLow = next(config.fireLow, 10, 100, 10));
@@ -80,13 +72,27 @@ public final class HudOptionsScreen extends Screen {
 		} else {
 			option("FPS: " + onOff(config.fps), () -> config.fps = !config.fps);
 			option("Ping: " + onOff(config.ping), () -> config.ping = !config.ping);
-			option("Text size: " + config.textScale + "%", () -> config.textScale = next(config.textScale, 50, 200, 25));
+			option("Text size: " + config.textScale + "%", () -> {
+				config.textScale = next(config.textScale, 50, 200, 25);
+				for (int id = 0; id < Layout.ALL; id++) {
+					if (id != Overlays.ARMOR && id < Layout.PIECE && id != Layout.PEEK) {
+						config.sizes[id] = 0;
+						config.sizesY[id] = 0;
+					}
+				}
+			});
 			option("Text color: " + Overlays.COLORS[Math.floorMod(config.textColor, Overlays.COLORS.length)], () -> config.textColor = (config.textColor + 1) % Overlays.COLORS.length);
 			option("Text background: " + onOff(config.textBack), () -> config.textBack = !config.textBack);
 			option("Scoreboard: " + (config.scoreboard ? "Shown" : "Hidden"), () -> config.scoreboard = !config.scoreboard);
 			option("FPS/ping colors: " + onOff(config.statColors), () -> config.statColors = !config.statColors);
 			option("FPS/ping detail: " + onOff(config.statDetail), () -> config.statDetail = !config.statDetail);
-			option("Scoreboard size: " + config.scoreScale + "%", () -> config.scoreScale = next(config.scoreScale, 50, 150, 10));
+			option("Scoreboard size: " + config.scoreScale + "%", () -> {
+				config.scoreScale = next(config.scoreScale, 50, 150, 10);
+				config.scoreFit = false; // back to the game's own place at this size
+			});
+			option("Scoreboard stretch: " + onOff(config.scoreStretch), () -> config.scoreStretch = !config.scoreStretch);
+			option("Chest previews: " + config.previewScale + "%", () -> config.previewScale = next(config.previewScale, 50, 200, 25));
+			option("Hover map size: " + config.mapSize, () -> config.mapSize = next(config.mapSize, 64, 256, 32));
 		}
 		add("Move things on screen", 0, 178, 154, () -> minecraft.gui.setScreen(new HudEditScreen(config, this)));
 		add("Done", 158, 178, 154, this::onClose);
