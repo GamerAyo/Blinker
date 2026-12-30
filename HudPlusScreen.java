@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 
 /** Settings for the armor, potion and inventory displays, including which effects to hide. */
 public final class HudPlusScreen extends Screen {
-	private static final String[] PAGES = {"Armor", "Armor look", "Potions", "Inventory", "Effects"};
+	private static final String[] PAGES = {"Armor", "Look", "Potions", "Inventory", "Effects", "Clock"};
 	private static final int W = 312;
 	private static int page;
 
@@ -41,7 +41,7 @@ public final class HudPlusScreen extends Screen {
 		count = 0;
 		for (int i = 0; i < PAGES.length; i++) {
 			int index = i;
-			add((i == page ? "\u00a7e\u00a7n" : "") + PAGES[i], i * 63, 14, 60, () -> page = index);
+			add((i == page ? "\u00a7e\u00a7n" : "") + PAGES[i], i * 52, 14, 50, () -> page = index);
 		}
 		if (page == 0) {
 			flag("Armor HUD", config.armor, () -> config.armor = !config.armor);
@@ -98,6 +98,12 @@ public final class HudPlusScreen extends Screen {
 			flag("Vertical", config.invVertical, () -> config.invVertical = !config.invVertical);
 			stepper("Opacity: " + config.invAlpha + "%", () -> config.invAlpha = Math.max(0, config.invAlpha - 10),
 					() -> config.invAlpha = Math.min(100, config.invAlpha + 10));
+		} else if (page == 5) {
+			option("Show: " + new String[] {"Real time", "Game time", "Both"}[config.clockMode], () -> config.clockMode = (config.clockMode + 1) % 3);
+			option("Format: " + (config.clock24 ? "24 hour" : "12 hour"), () -> config.clock24 = !config.clock24);
+			flag("Clock on screen", config.extraOn[3], () -> config.extraOn[3] = !config.extraOn[3]);
+			stepper("Peek range: " + config.peekRange, () -> config.peekRange = Math.max(3, config.peekRange - 1),
+					() -> config.peekRange = Math.min(32, config.peekRange + 1));
 		} else {
 			for (String id : config.seenEffects.stream().sorted().limit(14).toList()) {
 				boolean hidden = config.hiddenEffects.contains(id);

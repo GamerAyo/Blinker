@@ -136,8 +136,9 @@ public final class ModsScreen extends Screen {
 			add("Zoom: " + config.zoomLevel + "x  -", 0, 128, 154, () -> config.zoomLevel = Math.max(2, config.zoomLevel - 1));
 			add("Zoom: " + config.zoomLevel + "x  +", 158, 128, 154, () -> config.zoomLevel = Math.min(10, config.zoomLevel + 1));
 		}
-		add("Move things on screen", 0, 152, 154, () -> minecraft.gui.setScreen(new HudEditScreen(config, this)));
-		add("Customize", 158, 152, 154, () -> minecraft.gui.setScreen(new HudOptionsScreen(config, this)));
+		add("Move things", 0, 152, 102, () -> minecraft.gui.setScreen(new HudEditScreen(config, this)));
+		add("Customize", 105, 152, 102, () -> minecraft.gui.setScreen(new HudOptionsScreen(config, this)));
+		add("Setting saves", 210, 152, 102, () -> minecraft.gui.setScreen(new SavesScreen(config, this)));
 		add("All features off", 0, 176, 154, () -> {
 			for (Mod mod : MODS) {
 				// The menu buttons stay, so you can always get back here.

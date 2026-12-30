@@ -107,6 +107,14 @@ final class Layout {
 
 	/** The scoreboard's box: the one you set, or else wherever it is drawn now. */
 	private static int[] score(Config config, int screenW, int screenH) {
+		if (config.scoreFit && !config.scoreForced && ScoreSize.natural() != null) {
+			// Your place, the server's own size.
+			int[] size = ScoreSize.steady();
+			int w = Math.round(size[0] * config.scoreScale / 100f);
+			int h = Math.round(size[1] * config.scoreScale / 100f);
+			return new int[] {config.scoreBoxX * Math.max(0, screenW - w) / 1000,
+					config.scoreBoxY * Math.max(0, screenH - h) / 1000, w, h};
+		}
 		if (config.scoreFit) {
 			int w = Math.min(config.scoreW, screenW);
 			int h = Math.min(config.scoreH, screenH);
@@ -149,7 +157,11 @@ final class Layout {
 	 */
 	static void resize(Config config, int id, int[] start, int startX, int startY, int hx, int hy,
 			double fx, double fy, int screenW, int screenH) {
-		if (id == SCORE) {
+		if (id == SCORE && !config.scoreForced) {
+			// Not forced into a box: only bigger or smaller, never a different shape.
+			fix(config, screenW, screenH);
+			config.scoreScale = (int) Math.max(25, Math.min(400, Math.round(startX * (hx != 0 ? fx : fy))));
+		} else if (id == SCORE) {
 			fix(config, screenW, screenH);
 			config.scoreW = (int) Math.max(30, Math.min(screenW, Math.round(start[2] * fx)));
 			config.scoreH = (int) Math.max(20, Math.min(screenH, Math.round(start[3] * fy)));
@@ -169,8 +181,8 @@ final class Layout {
 	/** One notch of the mouse wheel: both directions together, keeping the shape. */
 	static void step(Config config, int id, int direction, int screenW, int screenH) {
 		int[] box = box(config, id, screenW, screenH, true);
-		int sx = id == SCORE ? 100 : scaleX(config, id);
-		int sy = id == SCORE ? 100 : scaleY(config, id);
+		int sx = id == SCORE ? config.scoreScale : scaleX(config, id);
+		int sy = id == SCORE ? config.scoreScale : scaleY(config, id);
 		double factor = even(id, box, sx, sy, direction > 0 ? 1.08 : 1 / 1.08, screenW, screenH);
 		resize(config, id, box, sx, sy, 1, 1, factor, factor, screenW, screenH);
 	}
@@ -187,6 +199,32 @@ final class Layout {
 			high = 1000.0 / Math.max(sx, sy);
 		}
 		return Math.max(low, Math.min(high, factor));
+	}
+
+	/** Puts one thing back to its usual place and size. */
+	static void reset(Config config, int id) {
+		Config fresh = new Config();
+		config.sizes[id] = 0;
+		config.sizesY[id] = 0;
+		if (id == Overlays.FPS) Overlays.move(config, id, fresh.fpsX, fresh.fpsY);
+		else if (id == Overlays.PING) Overlays.move(config, id, fresh.pingX, fresh.pingY);
+		else if (id == Overlays.ARMOR) Overlays.move(config, id, fresh.armorX, fresh.armorY);
+		else if (id < SCORE) Overlays.move(config, id, fresh.extraX[id - 3], fresh.extraY[id - 3]);
+		else if (id == SCORE) {
+			config.scoreFit = false;
+			config.scoreScale = 100;
+			config.scoreX = 0;
+			config.scoreY = 0;
+		} else if (id == PICK) {
+			config.pickX = fresh.pickX;
+			config.pickY = fresh.pickY;
+		} else if (id == DROP) {
+			config.dropX = fresh.dropX;
+			config.dropY = fresh.dropY;
+		} else {
+			config.posX[id - INDICATOR] = -1;
+			config.posY[id - INDICATOR] = -1;
+		}
 	}
 
 	/** From the first drag or resize, the scoreboard is kept to a box of your own. */

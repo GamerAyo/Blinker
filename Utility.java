@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -113,21 +113,45 @@ public final class Utility {
 
 	/** Looking at a placed ender chest, or a player holding a shulker box, shows what is inside. */
 	private static void peek(GuiGraphicsExtractor g, Minecraft client, Config config) {
-		if (config.holderPeek && client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player other
-				&& !other.isInvisible()) {
+		Player other = config.holderPeek ? lookedAt(client, config.peekRange) : null;
+		if (other != null) {
+			// Reads the contents stored on the item the server sent for their hand.
 			ItemStack held = other.getMainHandItem();
-			if (!Shulker.isShulker(held) || Shulker.contents(held) == null) held = other.getOffhandItem();
-			if (!Shulker.isShulker(held)) return;
-			List<ItemStack> inside = Shulker.contents(held);
-			if (inside != null) {
-				panel(g, client, config, other.getName().getString() + ": " + held.getHoverName().getString(), inside);
+			if (!Shulker.isContainer(held)) held = other.getOffhandItem();
+			if (Shulker.isContainer(held)) {
+				List<ItemStack> inside = Shulker.contents(held);
+				String title = other.getName().getString() + ": " + held.getHoverName().getString();
+				if (inside == null) {
+					inside = java.util.Collections.nCopies(9, ItemStack.EMPTY);
+					title += " (empty or hidden by server)";
+				}
+				panel(g, client, config, title, inside);
+				return;
 			}
-			return;
 		}
 		if (!config.enderLook || !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
 		if (client.level == null || !client.level.getBlockState(hit.getBlockPos()).is(Blocks.ENDER_CHEST)) return;
 		List<ItemStack> items = EnderMemory.items();
 		if (items != null) panel(g, client, config, "Ender Chest (last time opened)", items);
+	}
+
+	/** The nearest visible player under the crosshair, never through a wall. */
+	private static Player lookedAt(Minecraft client, int range) {
+		if (client.level == null) return null;
+		Vec3 eye = client.player.getEyePosition();
+		Vec3 end = eye.add(client.player.getViewVector(1f).scale(range));
+		HitResult wall = client.player.pick(range, 1f, false);
+		double nearest = wall.getType() == HitResult.Type.MISS ? range : eye.distanceTo(wall.getLocation());
+		Player found = null;
+		for (Player player : client.level.players()) {
+			if (player == client.player || player.isInvisible() || player.isSpectator()) continue;
+			Vec3 hit = player.getBoundingBox().inflate(0.15).clip(eye, end).orElse(null);
+			if (hit != null && eye.distanceTo(hit) <= nearest) {
+				nearest = eye.distanceTo(hit);
+				found = player;
+			}
+		}
+		return found;
 	}
 
 	private static void panel(GuiGraphicsExtractor g, Minecraft client, Config config, String title, List<ItemStack> items) {

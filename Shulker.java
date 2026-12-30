@@ -63,12 +63,22 @@ public final class Shulker {
 		hovered = null;
 	}
 
+	/** A shulker box or a bundle: something whose contents can be listed. */
+	static boolean isContainer(ItemStack stack) {
+		return isShulker(stack) || stack.get(DataComponents.BUNDLE_CONTENTS) != null;
+	}
+
 	static boolean isShulker(ItemStack stack) {
 		return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock;
 	}
 
 	/** The 27 slots of a shulker box item, or null when it's empty. */
 	static List<ItemStack> contents(ItemStack stack) {
+		var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+		if (bundle != null) {
+			List<ItemStack> inside = bundle.items().stream().map(template -> template.create()).toList();
+			return inside.isEmpty() ? null : inside;
+		}
 		ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
 		if (contents == null) return null;
 		NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);

@@ -121,7 +121,8 @@ public final class Overlays {
 				int[] size = ScoreSize.steady();
 				float sx = box[2] / (float) size[0];
 				float sy = box[3] / (float) size[1];
-				if (!config.scoreStretch) sx = sy = Math.min(sx, sy);
+				if (!config.scoreForced) sx = sy = config.scoreScale / 100f;
+				else if (!config.scoreStretch) sx = sy = Math.min(sx, sy);
 				boolean right = box[0] + box[2] / 2 > g.guiWidth() / 2;
 				// The game lines the sidebar up on its right edge and middle, so keep those still.
 				float x = right ? box[0] + box[2] : box[0] + size[0] * sx;
@@ -246,7 +247,7 @@ public final class Overlays {
 				yield ways[Math.floorMod(Math.round(client.player.getYRot() / 90f), 4)];
 			}
 			case 2 -> left.size() + " | " + right.size() + " CPS";
-			case 3 -> LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a"));
+			case 3 -> clock(config, client);
 			case 4 -> String.format(Locale.ROOT, "%.1f blocks/s", speed);
 			case 5 -> {
 				Runtime run = Runtime.getRuntime();
@@ -254,6 +255,18 @@ public final class Overlays {
 			}
 			default -> client.getCurrentServer() == null ? "Singleplayer" : client.getCurrentServer().ip;
 		};
+	}
+
+	/** Real time, the world's time of day, or both. */
+	private static String clock(Config config, Minecraft client) {
+		DateTimeFormatter format = DateTimeFormatter.ofPattern(config.clock24 ? "HH:mm" : "h:mm a");
+		String real = LocalTime.now().format(format);
+		if (config.clockMode == 0 || client.level == null) return real;
+		long ticks = client.level.getOverworldClockTime();
+		// Tick 0 is six in the morning, and an hour is 1000 ticks.
+		LocalTime time = LocalTime.of((int) Math.floorMod(ticks / 1000 + 6, 24L), (int) (Math.floorMod(ticks, 1000L) * 60 / 1000));
+		String game = time.format(format);
+		return config.clockMode == 1 ? game : real + " | Game " + game;
 	}
 
 	private static int ping() {

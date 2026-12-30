@@ -69,6 +69,14 @@ Saved snippets, waypoints, profiles and patterns are shared everywhere.
 Turn off "HUD backgrounds" (Mods > Visual) to leave only icons and text on screen. Armor, potion,
 inventory, text and scoreboard backgrounds also have their own switches.
 
+## Clock, resets and saves
+- The clock shows real time, in-game time or both, 12 or 24 hour. Click it in "Move things", or use
+  the Clock tab in Armor / Potion / Inventory.
+- In "Move things", click anything then "Reset selected". Click the scoreboard to choose
+  Fill my box, Fit my box or Default size.
+- "Setting saves" in the Mods menu stores every setting, positions and sizes under a name.
+- Held shulker peek also reads bundles, up to the "Peek range" on the Clock tab, never through walls.
+
 ## Resizing
 Right Shift > Move things on screen: drag the middle to move. Drag a corner or
 scroll to resize evenly; drag a side to stretch just that direction (10% to 1000%). Scroll over the crosshair to size it.

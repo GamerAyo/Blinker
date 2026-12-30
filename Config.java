@@ -197,6 +197,10 @@ public final class Config {
 	public boolean armorMoveAll = true;
 	public boolean armorColumns = true; // hands, slots and arrows beside the armor
 	public boolean backgrounds = true; // off leaves only icons and text everywhere
+	public int clockMode = 0; // real time, game time, or both
+	public boolean clock24 = false;
+	public boolean scoreForced = true; // false: the scoreboard keeps its own size and shape
+	public int peekRange = 8; // blocks, for seeing into a held shulker or bundle
 	public boolean potionBack = true;
 	public boolean invBack = true;
 	public boolean scoreBack = true;
@@ -445,7 +449,9 @@ public final class Config {
 		mapSize = Math.max(64, Math.min(256, mapSize));
 		textScale = Math.max(50, Math.min(200, textScale));
 		armorScale = Math.max(50, Math.min(200, armorScale));
-		scoreScale = Math.max(50, Math.min(150, scoreScale));
+		scoreScale = Math.max(25, Math.min(400, scoreScale));
+		clockMode = Math.floorMod(clockMode, 3);
+		peekRange = Math.max(3, Math.min(32, peekRange));
 		ttsStack = ttsStack == null ? new int[0] : java.util.Arrays.stream(ttsStack)
 				.filter(e -> e > 0 && e < Voice.STYLES.length).limit(EffectsScreen.MOST).toArray();
 		handBob = Math.max(0, Math.min(200, handBob));
@@ -597,6 +603,52 @@ public final class Config {
 		}
 	}
 
+	public String scoreMode() {
+		return !scoreForced ? "Default size" : scoreStretch ? "Fill my box" : "Fit my box";
+	}
+
+	public void nextScoreMode() {
+		if (!scoreForced) {
+			scoreForced = true;
+			scoreStretch = true;
+		} else if (scoreStretch) {
+			scoreStretch = false;
+		} else {
+			scoreForced = false;
+			scoreScale = 100;
+		}
+	}
+
+	// ---- Named saves of every setting ----
+
+	private static Path savesPath() {
+		return path().resolveSibling("layerblinker-saves.json");
+	}
+
+	public List<String> savedNames() {
+		return read(savesPath()).keySet().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+	}
+
+	public void saveAs(String name) {
+		Map<String, Config> all = read(savesPath());
+		all.put(name, duplicate(this));
+		write(savesPath(), all);
+	}
+
+	public void loadSave(String name) {
+		Config saved = read(savesPath()).get(name);
+		if (saved == null) return;
+		saved.repair();
+		take(saved);
+		save();
+	}
+
+	public void deleteSave(String name) {
+		Map<String, Config> all = read(savesPath());
+		all.remove(name);
+		write(savesPath(), all);
+	}
+
 	// ---- Settings for one server only ----
 
 	/** Saved things that every server shares; everything else can differ between servers. */
@@ -673,25 +725,35 @@ public final class Config {
 	}
 
 	private static Map<String, Config> servers() {
+		return read(serversPath());
+	}
+
+	private static void writeServers(Map<String, Config> all) {
+		write(serversPath(), all);
+	}
+
+	/** A file of named settings: used for both servers and saves. */
+	private static Map<String, Config> read(Path from) {
 		Map<String, Config> all = new HashMap<>();
 		try {
-			if (Files.exists(serversPath())) {
-				ServerFile file = GSON.fromJson(Files.readString(serversPath()), ServerFile.class);
+			if (Files.exists(from)) {
+				ServerFile file = GSON.fromJson(Files.readString(from), ServerFile.class);
 				if (file != null && file.servers != null) all.putAll(file.servers);
+				all.values().removeIf(value -> value == null);
 			}
 		} catch (IOException | RuntimeException e) {
-			System.err.println("[Toolbox] Could not read server settings: " + e);
+			System.err.println("[Toolbox] Could not read " + from.getFileName() + ": " + e);
 		}
 		return all;
 	}
 
-	private static void writeServers(Map<String, Config> all) {
+	private static void write(Path to, Map<String, Config> all) {
 		ServerFile file = new ServerFile();
 		file.servers = all;
 		try {
-			Files.writeString(serversPath(), GSON.toJson(file));
+			Files.writeString(to, GSON.toJson(file));
 		} catch (IOException e) {
-			System.err.println("[Toolbox] Could not save server settings: " + e);
+			System.err.println("[Toolbox] Could not save " + to.getFileName() + ": " + e);
 		}
 	}
 

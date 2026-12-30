@@ -119,7 +119,7 @@ public final class ChestView extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		ItemStack stack = at(event.x(), event.y());
-		if (!stack.isEmpty() && Shulker.isShulker(stack) && path.size() < 3) {
+		if (!stack.isEmpty() && Shulker.isContainer(stack) && path.size() < 3) {
 			List<ItemStack> inside = Shulker.contents(stack);
 			if (inside != null) {
 				path.push(new Shulker.Preview(stack.getHoverName().getString(), inside));
@@ -146,7 +146,7 @@ public final class ChestView extends Screen {
 		g.pose().scale(scale(), scale());
 		Shulker.panel(g, font, path.peek().items(), 0, 0);
 		g.pose().popMatrix();
-		g.centeredText(font, "Click a shulker box to open it. Tap Ctrl to close.", width / 2, bottom() + 26, 0xFFAAAAAA);
+		g.centeredText(font, "Click a shulker box or bundle to open it. Tap Ctrl to close.", width / 2, bottom() + 26, 0xFFAAAAAA);
 		ItemStack stack = at(mouseX, mouseY);
 		if (!stack.isEmpty()) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
 	}
